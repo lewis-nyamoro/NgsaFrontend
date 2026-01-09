@@ -1,0 +1,273 @@
+/**
+ * @fileoverview Document Service
+ * Handles all document-related API calls
+ */
+
+import { api } from '@/core/api';
+import { API_ENDPOINTS } from '@/core/api/endpoints';
+import {
+  Document,
+  DocumentsResponse,
+  DocumentsQueryParams,
+  UploadDocumentRequest,
+  UploadDocumentResponse,
+  CreateShareLinkRequest,
+  ShareLinkResponse,
+  ShareWithUsersRequest,
+  ShareWithUsersResponse,
+  SharePermission,
+  SharedDocumentsResponse,
+} from '../types';
+
+// ============================================
+// DOCUMENT SERVICE
+// ============================================
+
+export const documentService = {
+  /**
+   * Get all documents with optional filters
+   * Backend API format: categories=A&categories=B for arrays
+   */
+  async getDocuments(params?: DocumentsQueryParams): Promise<DocumentsResponse> {
+    // Build URLSearchParams for proper array parameter handling
+    const searchParams = new URLSearchParams();
+    
+    // Pagination
+    if (params?.page !== undefined) searchParams.append('page', String(params.page));
+    if (params?.size !== undefined) searchParams.append('size', String(params.size));
+    
+    // Sorting (default: createdAt DESC)
+    searchParams.append('sortBy', params?.sortBy || 'createdAt');
+    searchParams.append('sortDirection', params?.sortDirection || 'DESC');
+    
+    // fileName search
+    if (params?.fileName) searchParams.append('fileName', params.fileName);
+    
+    // Categories (multiple values = repeated params)
+    if (params?.categories && params.categories.length > 0) {
+      params.categories.forEach(cat => searchParams.append('categories', cat));
+    }
+    
+    // Extensions (multiple values = repeated params)
+    if (params?.extensions && params.extensions.length > 0) {
+      params.extensions.forEach(ext => searchParams.append('extensions', ext));
+    }
+    
+    // Year
+    if (params?.year) searchParams.append('year', String(params.year));
+    
+    // Author ID
+    if (params?.authorId) searchParams.append('authorId', params.authorId);
+    
+    // Company ID
+    if (params?.companyId) searchParams.append('companyId', params.companyId);
+    
+    // Roadmap IDs (multiple values = repeated params)
+    if (params?.roadmapIds && params.roadmapIds.length > 0) {
+      params.roadmapIds.forEach(id => searchParams.append('roadmapIds', id));
+    }
+    
+    // Tags (multiple values = repeated params)
+    if (params?.tags && params.tags.length > 0) {
+      params.tags.forEach(tag => searchParams.append('tags', tag));
+    }
+
+    const response = await api.get<DocumentsResponse>(
+      `${API_ENDPOINTS.documents.list}?${searchParams.toString()}`
+    );
+    return response.data;
+  },
+
+  /**
+   * Get a single document by ID
+   */
+  async getDocumentById(id: string): Promise<Document> {
+    const response = await api.get<{ success: boolean; data: Document }>(
+      API_ENDPOINTS.documents.byId(id)
+    );
+    return response.data.data;
+  },
+
+  /**
+   * Upload a new document
+   * Matches API: POST /NyamoroAI/api/documents/upload
+   */
+  async uploadDocument(data: UploadDocumentRequest): Promise<UploadDocumentResponse> {
+    const formData = new FormData();
+    
+    // Required: file
+    formData.append('file', data.file);
+    
+    // Optional: mimeType (auto-detected from file)
+    if (data.file.type) {
+      formData.append('mimeType', data.file.type);
+    }
+    
+    // Optional: category
+    if (data.category) {
+      formData.append('category', data.category);
+    }
+    
+    // Optional: description
+    if (data.description) {
+      formData.append('description', data.description);
+    }
+    
+    // Optional: tags (comma-separated string)
+    if (data.tags && data.tags.length > 0) {
+      formData.append('tags', data.tags.join(','));
+    }
+    
+    // Optional: isMomentFort
+    formData.append('isMomentFort', String(data.isMomentFort ?? false));
+    
+    // Optional: isRoutine
+    formData.append('isRoutine', String(data.isRoutine ?? true));
+    
+    // Optional: deadLine (ISO string format)
+    if (data.deadLine) {
+      formData.append('deadLine', data.deadLine.toISOString());
+    }
+    
+    // Optional: planId
+    if (data.planId) {
+      formData.append('planId', data.planId);
+    }
+    
+    // Optional: sourceType
+    if (data.sourceType) {
+      formData.append('sourceType', data.sourceType);
+    }
+    
+    // Optional: useAI
+    formData.append('useAI', String(data.useAI ?? false));
+
+    const response = await api.post<UploadDocumentResponse>(
+      API_ENDPOINTS.documents.upload,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
+
+  /**
+   * Download a document
+   */
+  async downloadDocument(id: string): Promise<Blob> {
+    const response = await api.get<Blob>(
+      API_ENDPOINTS.documents.download(id),
+      {
+        responseType: 'blob',
+      }
+    );
+    return response.data;
+  },
+
+  /**
+   * Delete a document
+   */
+  async deleteDocument(id: string): Promise<void> {
+    await api.delete(API_ENDPOINTS.documents.byId(id));
+  },
+
+  /**
+   * Search documents
+   */
+  async searchDocuments(query: string): Promise<DocumentsResponse> {
+    const response = await api.get<DocumentsResponse>(
+      API_ENDPOINTS.documents.list,
+      { params: { name: query } }
+    );
+    return response.data;
+  },
+
+  /**
+   * Get recent documents
+   */
+  async getRecentDocuments(limit = 10): Promise<DocumentsResponse> {
+    const response = await api.get<DocumentsResponse>(
+      API_ENDPOINTS.documents.recent,
+      { params: { limit } }
+    );
+    return response.data;
+  },
+
+  /**
+   * Get favorite documents
+   */
+  async getFavoriteDocuments(): Promise<DocumentsResponse> {
+    const response = await api.get<DocumentsResponse>(
+      API_ENDPOINTS.documents.favorites
+    );
+    return response.data;
+  },
+
+  /**
+   * Toggle favorite status
+   */
+  async toggleFavorite(id: string): Promise<void> {
+    await api.post(`${API_ENDPOINTS.documents.byId(id)}/favorite`);
+  },
+
+  /**
+   * Move document to trash
+   */
+  async moveToTrash(id: string): Promise<void> {
+    await api.post(`${API_ENDPOINTS.documents.byId(id)}/trash`);
+  },
+
+  /**
+   * Restore document from trash
+   */
+  async restoreFromTrash(id: string): Promise<void> {
+    await api.post(`${API_ENDPOINTS.documents.byId(id)}/restore`);
+  },
+
+  /**
+   * Create a public share link for a document
+   * @param id - Document ID
+   * @param data - Optional expiration date
+   * @returns ShareLinkResponse with publicUrl, shareId, etc.
+   */
+  async createShareLink(id: string, data?: CreateShareLinkRequest): Promise<ShareLinkResponse> {
+    const response = await api.post<ShareLinkResponse>(
+      API_ENDPOINTS.documents.shareLink(id),
+      { expiresAt: data?.expiresAt ?? null }
+    );
+    return response.data;
+  },
+
+  /**
+   * Share a document with specific users
+   * @param id - Document ID
+   * @param users - Array of users with their permissions
+   * @returns ShareWithUsersResponse
+   */
+  async shareWithUsers(
+    id: string, 
+    users: Array<{ userId: string; permission: SharePermission }>
+  ): Promise<ShareWithUsersResponse> {
+    const response = await api.post<ShareWithUsersResponse>(
+      API_ENDPOINTS.documents.shareWithUsers(id),
+      { users }
+    );
+    return response.data;
+  },
+
+  /**
+   * Get documents shared with the current user
+   * @returns SharedDocumentsResponse with list of shared documents
+   */
+  async getSharedDocuments(): Promise<SharedDocumentsResponse> {
+    const response = await api.get<SharedDocumentsResponse>(
+      API_ENDPOINTS.documents.shared
+    );
+    return response.data;
+  },
+};
+
+export default documentService;

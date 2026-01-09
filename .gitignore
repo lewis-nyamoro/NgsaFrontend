@@ -1,6 +1,11 @@
+# ============================================
+# NGSA Frontend - Gitignore Configuration
+# ============================================
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
+# ============================================
+# DEPENDENCIES
+# ============================================
 /node_modules
 /.pnp
 .pnp.*
@@ -9,33 +14,245 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+.pnpm-store
 
-# testing
-/coverage
-
-# next.js
+# ============================================
+# NEXT.JS BUILD & OUTPUT
+# ============================================
 /.next/
 /out/
+/build/
+/.vercel/output
+/.next/cache
 
-# production
+# ============================================
+# TESTING
+# ============================================
+/coverage
+/.nyc_output
+/cypress/videos
+/cypress/screenshots
+/playwright-report
+/test-results
+
+# ============================================
+# PRODUCTION & DEPLOYMENT
+# ============================================
+/dist
 /build
+/.vercel
+/.netlify
 
-# misc
+# ============================================
+# ENVIRONMENT FILES
+# ============================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+# Keep template files
+!ENV_TEMPLATE.txt
+
+# ============================================
+# IDE & EDITORS
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
-*.pem
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
 
-# debug
+# ============================================
+# DEBUG & LOGS
+# ============================================
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+lerna-debug.log*
+*.log
+logs/
 
-# env files (can opt-in for committing if needed)
-.env*
+# ============================================
+# RUNTIME DATA
+# ============================================
+pids
+*.pid
+*.seed
+*.pid.lock
 
-# vercel
-.vercel
+# ============================================
+# COVERAGE & REPORTS
+# ============================================
+coverage/
+*.lcov
+.nyc_output
+.coverage
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+.coverage.*
+.cache
 
-# typescript
+# ============================================
+# TYPESCRIPT
+# ============================================
 *.tsbuildinfo
 next-env.d.ts
+*.d.ts.map
+
+# ============================================
+# ESLINT & PRETTIER
+# ============================================
+.eslintcache
+.prettierignore
+.stylelintcache
+
+# ============================================
+# BUNDLE ANALYZERS
+# ============================================
+.bundle-analyzer
+.analyze
+
+# ============================================
+# STORYBOOK
+# ============================================
+storybook-static
+/.storybook/out
+
+# ============================================
+# TEMPORARY FILES
+# ============================================
+*.tmp
+*.temp
+.tmp/
+.temp/
+.cache/
+.parcel-cache/
+
+# ============================================
+# OS GENERATED FILES
+# ============================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ============================================
+# BACKUP FILES
+# ============================================
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+
+# ============================================
+# LOCAL CONFIGURATION
+# ============================================
+local.json
+local.*
+config/local.*
+
+# ============================================
+# SECURITY
+# ============================================
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+private/
+
+# ============================================
+# DOCKER
+# ============================================
+docker-compose.override.yml
+.dockerignore
+
+# ============================================
+# MISCELLANEOUS
+# ============================================
+*.tgz
+*.tar.gz
+.npm
+.eslintcache
+.lock-wscript
+.wafpickle
+*.pid
+*.seed
+*.pid.lock
+.lock-wscript
+.buildlog
+
+# ============================================
+# SPECIFIC TO THIS PROJECT
+# ============================================
+# Upload directories
+uploads/
+temp_uploads/
+public/uploads/
+
+# Generated documentation
+docs/generated/
+api-docs/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Session files
+sessions/
+.session/
+
+# Analytics
+analytics/
+tracking/
+
+# Performance monitoring
+.performance/
+
+# Hot reload
+.hot-reload
+
+# Webpack
+.webpack/
+
+# Babel
+.babelrc.json

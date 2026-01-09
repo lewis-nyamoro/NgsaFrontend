@@ -1,0 +1,77 @@
+import api, { uploadWithProgress } from './api';
+import { apiEndpoints } from '@/lib/config';
+
+export interface DocumentUploadData {
+  file: File;
+  category: string;
+  momentFort?: string;
+  plan?: string;
+  description?: string;
+}
+
+export const documentsService = {
+  // Upload de document avec analyse IA
+  upload: async (data: DocumentUploadData, onProgress?: (progress: number) => void) => {
+    const formData = new FormData();
+    formData.append('file', data.file);
+    formData.append('category', data.category);
+    if (data.momentFort) formData.append('momentFort', data.momentFort);
+    if (data.plan) formData.append('plan', data.plan);
+    if (data.description) formData.append('description', data.description);
+
+    if (onProgress) {
+      const response = await uploadWithProgress(apiEndpoints.documentsUpload, formData, onProgress);
+      return response.data;
+    }
+    
+    const response = await api.post(apiEndpoints.documentsUpload, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  // Liste des documents
+  getList: async (params?: { 
+    page?: number; 
+    limit?: number; 
+    category?: string; 
+    momentFort?: string;
+    plan?: string;
+    search?: string;
+  }) => {
+    const response = await api.get(apiEndpoints.documentsList, { params });
+    return response.data;
+  },
+
+  // Détails d'un document
+  getById: async (id: string) => {
+    const response = await api.get(apiEndpoints.documentsById(id));
+    return response.data;
+  },
+
+  // Partage sécurisé (génération de lien tokenisé)
+  share: async (id: string, options: { expiresIn?: number; password?: string }) => {
+    const response = await api.post(apiEndpoints.documentsShare, { documentId: id, ...options });
+    return response.data;
+  },
+
+  // Mettre à jour un document
+  update: async (id: string, data: Partial<DocumentUploadData>) => {
+    const response = await api.put(apiEndpoints.documentsById(id), data);
+    return response.data;
+  },
+
+  // Supprimer un document
+  delete: async (id: string) => {
+    const response = await api.delete(apiEndpoints.documentsById(id));
+    return response.data;
+  },
+
+  // Télécharger un document
+  download: async (id: string) => {
+    const response = await api.get(apiEndpoints.documentsById(id) + '/download', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+};
