@@ -238,7 +238,7 @@ export function CourrierTable({
         {meta && (
           <TablePagination
             component="div"
-            count={meta.total}
+            count={meta.totalElements}
             page={meta.page}
             rowsPerPage={meta.size}
             onPageChange={(_, newPage) => onPageChange?.(newPage)}
@@ -447,7 +447,7 @@ export function CourrierTable({
       {meta && (
         <TablePagination
           component="div"
-          count={meta.total}
+          count={meta.totalElements}
           page={meta.page}
           rowsPerPage={meta.size}
           onPageChange={(_, newPage) => onPageChange?.(newPage)}

@@ -32,6 +32,7 @@ import {
   OutlinedInput,
   CircularProgress,
 } from '@mui/material';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   CloudUpload,
   Search,
@@ -56,14 +57,20 @@ import {
   DocumentViewModal,
   DocumentUploadModal,
   DocumentShareModal,
+  DocumentEditModal,
   DocumentSidebar,
   DocumentContextMenu,
   Document,
   formatFileSize,
   UploadFormData,
+  documentService,
 } from '@/features/documents';
+import { useUsers, formatUserForDisplay } from '@/features/users';
 import { PageHeader, ConfirmDialog, FullModeOnly, ButtonLoader } from '@/components/common';
 import { StatCardSkeleton } from '@/components/common/loaders/StatCardSkeleton';
+import { PageTransition } from '@/components/animations/PageTransition';
+import { StaggerContainer, StaggerItem } from '@/components/animations/StaggerContainer';
+import { FadeIn } from '@/components/animations/FadeIn';
 import { useDisplayMode } from '@/hooks/useDisplayMode';
 import { uploadService } from '@/features/uploads';
 import { useAppDispatch } from '@/store/hooks';
@@ -121,17 +128,6 @@ const mockTags = [
   'urgent', 'important', 'confidentiel', 'archive', 'draft', 
   'validé', 'en-attente', 'révision', 'final', 'brouillon',
   'comptabilité', 'juridique', 'marketing', 'technique', 'rh'
-];
-
-// Mock users for sharing (à remplacer par un appel API)
-const mockUsersForSharing = [
-  { id: '21763982022414', email: 'john_doe35@john.gmail', name: 'John Doe' },
-  { id: '21763982022415', email: 'marie.martin@company.com', name: 'Marie Martin' },
-  { id: '21763982022416', email: 'pierre.durand@company.com', name: 'Pierre Durand' },
-  { id: '21763982022417', email: 'sophie.bernard@company.com', name: 'Sophie Bernard' },
-  { id: '21763982022418', email: 'lucas.petit@company.com', name: 'Lucas Petit' },
-  { id: '21763982022419', email: 'emma.wilson@company.com', name: 'Emma Wilson' },
-  { id: '21763982022420', email: 'thomas.brown@company.com', name: 'Thomas Brown' },
 ];
 
 // Generate year options (last 10 years)
@@ -202,6 +198,7 @@ export default function DocumentsPage() {
   const [filterCompany, setFilterCompany] = useState('');
   const [filterRoadmaps, setFilterRoadmaps] = useState<string[]>([]);
   const [filterExtensions, setFilterExtensions] = useState<string[]>([]);
+  
 
   // Count active filters
   const activeFiltersCount = useMemo(() => {
@@ -258,6 +255,9 @@ export default function DocumentsPage() {
     refetch: refetchShared,
   } = useSharedDocuments();
 
+  // Hook pour récupérer les utilisateurs
+  const { users, isLoading: isLoadingUsers } = useUsers();
+
   // Documents à afficher selon l'onglet actif
   const displayedDocuments = activeTab === 3 ? sharedDocuments : documents;
   const displayedLoading = activeTab === 3 ? isLoadingShared : isLoading;
@@ -269,6 +269,7 @@ export default function DocumentsPage() {
   const [createFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [renameModalOpen, setRenameModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -352,13 +353,16 @@ export default function DocumentsPage() {
   const handleDelete = async () => {
     try {
       if (selectedDocs.length > 0) {
-        await Promise.all(selectedDocs.map((id) => deleteDocument(id)));
+        const response = await Promise.all(selectedDocs.map((id) => deleteDocument(id)));
+        console.log(response);
         setSelectedDocs([]);
         setDeleteModalOpen(false);
         setSnackbar({ open: true, message: `${selectedDocs.length} élément(s) supprimé(s)`, severity: 'info' });
       } else if (menuDoc) {
-        await deleteDocument(menuDoc.id);
+        const response = await deleteDocument(menuDoc.id);
+        console.log("one doc response" ,response);
         setDeleteModalOpen(false);
+      
         setSnackbar({ open: true, message: 'Document supprimé', severity: 'info' });
       }
     } catch {
@@ -517,9 +521,11 @@ export default function DocumentsPage() {
   // ============================================
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 }, maxWidth: 1600, mx: 'auto' }}>
-      {/* Header */}
-      <PageHeader
+    <PageTransition>
+      <Box sx={{ p: { xs: 2, md: 3 }, maxWidth: 1600, mx: 'auto' }}>
+        {/* Header */}
+        <FadeIn delay={0}>
+          <PageHeader
         title="Gestion Électronique des Documents"
         description="Organisez, recherchez et partagez vos documents"
         actions={[
@@ -544,34 +550,52 @@ export default function DocumentsPage() {
             onClick: () => setUploadModalOpen(true),
             loading: loader
           },
-        ]}
-      />
+          ]}
+          />
+        </FadeIn>
 
-      {/* Stats - Hidden in Essential mode */}
-      <FullModeOnly animation="collapse">
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}>
-          {isLoading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <StatCardSkeleton key={index} />
-            ))
-          ) : (
-            stats.map((stat) => (
-              <Paper key={stat.label} sx={{ p: 2.5 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Avatar sx={{ bgcolor: `${stat.color}15`, color: stat.color }}>{stat.icon}</Avatar>
-                  <Box>
-                    <Typography variant="h5" fontWeight={600}>{stat.value}</Typography>
-                    <Typography variant="body2" color="text.secondary">{stat.label}</Typography>
-                  </Box>
-                </Box>
-              </Paper>
-            ))
-          )}
-        </Box>
-      </FullModeOnly>
+        {/* Stats - Hidden in Essential mode */}
+        <FullModeOnly animation="collapse">
+          <StaggerContainer staggerDelay={0.1} delayChildren={0.2}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}>
+              {isLoading ? (
+                Array.from({ length: 4 }).map((_, index) => (
+                  <StatCardSkeleton key={index} />
+                ))
+              ) : (
+                stats.map((stat, index) => (
+                  <StaggerItem key={stat.label}>
+                    <motion.div
+                      whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <Paper 
+                        sx={{ 
+                          p: 2.5, 
+                          cursor: 'pointer',
+                          transition: 'box-shadow 0.2s ease-out',
+                          '&:hover': { boxShadow: '0 8px 24px rgba(0,0,0,0.1)' }
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <Avatar sx={{ bgcolor: `${stat.color}15`, color: stat.color }}>{stat.icon}</Avatar>
+                          <Box>
+                            <Typography variant="h5" fontWeight={600}>{stat.value}</Typography>
+                            <Typography variant="body2" color="text.secondary">{stat.label}</Typography>
+                          </Box>
+                        </Box>
+                      </Paper>
+                    </motion.div>
+                  </StaggerItem>
+                ))
+              )}
+            </Box>
+          </StaggerContainer>
+        </FullModeOnly>
 
-      {/* Main Content - Full width in Essential mode */}
-      <Box sx={{ 
+        {/* Main Content - Full width in Essential mode */}
+        <FadeIn delay={0.2} direction="up">
+          <Box sx={{ 
         display: 'grid', 
         gridTemplateColumns: isEssential 
           ? '1fr' 
@@ -677,17 +701,18 @@ export default function DocumentsPage() {
             onUploadClick={() => setUploadModalOpen(true)}
             onCategoryClick={(cat) => setSnackbar({ open: true, message: `Catégorie: ${cat}`, severity: 'info' })}
           />
-        )}
-      </Box>
+          )}
+          </Box>
+        </FadeIn>
 
-      {/* Context Menu */}
+        {/* Context Menu */}
       <DocumentContextMenu
         anchorEl={anchorEl}
         document={menuDoc}
         onClose={() => setAnchorEl(null)}
         onView={handleViewDoc}
         onDownload={handleDownload}
-        onRename={(doc) => { setNewDocName(doc.fileName); setRenameModalOpen(true); }}
+        onEdit={(doc) => { setSelectedDoc(doc); setEditModalOpen(true); }}
         onShare={(doc) => { setSelectedDoc(doc); setShareModalOpen(true); }}
         onMove={() => setMoveModalOpen(true)}
         onCopyLink={handleCopyLink}
@@ -701,6 +726,7 @@ export default function DocumentsPage() {
         document={selectedDoc}
         onDownload={(doc) => { handleDownload(doc); setViewModalOpen(false); }}
         onShare={(doc) => { setViewModalOpen(false); setSelectedDoc(doc); setShareModalOpen(true); }}
+        onEdit={(doc) => { setViewModalOpen(false); setSelectedDoc(doc); setEditModalOpen(true); }}
       />
 
       {/* Upload Modal */}
@@ -723,14 +749,31 @@ export default function DocumentsPage() {
           return await createShareLink({ id: documentId, data: { expiresAt } });
         }}
         onShareWithUsers={async (data) => {
-          await shareWithUsers({ 
-            id: data.documentId, 
-            users: data.users 
-          });
+          await shareWithUsers(data);
         }}
-        availableUsers={mockUsersForSharing}
+        onDeletePermission={async (permissionId) => {
+          try {
+            await documentService.deletePermission(permissionId);
+            await refetch();
+            setSnackbar({ open: true, message: 'Accès révoqué avec succès', severity: 'success' });
+          } catch (error) {
+            setSnackbar({ open: true, message: 'Erreur lors de la révocation', severity: 'error' });
+          }
+        }}
+        availableUsers={users.map(formatUserForDisplay)}
         isLoading={isCreatingShareLink}
-        isLoadingUsers={false}
+        isLoadingUsers={isLoadingUsers}
+      />
+
+      {/* Edit Modal */}
+      <DocumentEditModal
+        open={editModalOpen}
+        document={selectedDoc}
+        onClose={() => setEditModalOpen(false)}
+        onSuccess={() => {
+          refetch();
+          setSnackbar({ open: true, message: 'Document modifié avec succès', severity: 'success' });
+        }}
       />
 
       {/* Delete Confirmation */}
@@ -1060,7 +1103,7 @@ export default function DocumentsPage() {
         <DialogContent sx={{ p: 0, overflow: 'hidden' }}>
           {selectedDoc && (
             <DocumentViewer
-              fileUrl={selectedDoc.filePath || selectedDoc.url || '#'}
+              fileUrl={selectedDoc.filePath || selectedDoc.filePath || '#'}
               fileName={selectedDoc.fileName}
               fileType={selectedDoc.mimeType || selectedDoc.fileType || 'application/octet-stream'}
               onClose={() => setPreviewModalOpen(false)}
@@ -1078,14 +1121,29 @@ export default function DocumentsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Loader */}
-      {
-        loader == true && <CircularProgress color='primary'  />
-      }
-      
-
-
-
-    </Box>
+        {/* Loader */}
+        {loader && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'rgba(255,255,255,0.8)',
+              backdropFilter: 'blur(4px)',
+              zIndex: 9999,
+            }}
+          >
+            <CircularProgress color='primary' />
+          </motion.div>
+        )}
+      </Box>
+    </PageTransition>
   );
 }

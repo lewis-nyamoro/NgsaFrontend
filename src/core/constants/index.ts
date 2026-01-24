@@ -126,6 +126,9 @@ export const QUERY_KEYS = {
   user: ['user'],
   session: ['session'],
   
+  // Users
+  users: ['users'],
+  
   // Dashboard
   dashboardStats: ['dashboard', 'stats'],
   dashboardHealth: ['dashboard', 'health'],

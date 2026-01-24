@@ -18,6 +18,7 @@ export {
   DocumentViewModal,
   DocumentUploadModal,
   DocumentShareModal,
+  DocumentEditModal,
   DocumentSidebar,
   DocumentContextMenu,
 } from './components';
@@ -30,6 +31,8 @@ export type {
   DocumentShareModalProps,
   ShareFormData,
   SharePermission,
+  DocumentEditModalProps,
+  EditFormData,
   DocumentSidebarProps,
   StorageData,
   CategoryData,

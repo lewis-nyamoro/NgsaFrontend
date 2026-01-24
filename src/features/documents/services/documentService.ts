@@ -11,12 +11,15 @@ import {
   DocumentsQueryParams,
   UploadDocumentRequest,
   UploadDocumentResponse,
+  UpdateDocumentRequest,
+  UpdateDocumentResponse,
   CreateShareLinkRequest,
   ShareLinkResponse,
   ShareWithUsersRequest,
   ShareWithUsersResponse,
-  SharePermission,
   SharedDocumentsResponse,
+  DocumentDeleteResponse,
+  DeletePermissionResponse,
 } from '../types';
 
 // ============================================
@@ -170,8 +173,23 @@ export const documentService = {
   /**
    * Delete a document
    */
-  async deleteDocument(id: string): Promise<void> {
-    await api.delete(API_ENDPOINTS.documents.byId(id));
+  async deleteDocument(id: string): Promise<DocumentDeleteResponse>{
+   const response =  await api.delete<DocumentDeleteResponse>(API_ENDPOINTS.documents.byId(id));
+   return response.data;
+  },
+
+  /**
+   * Update a document
+   * PUT /NyamoroAI/api/documents/:id
+   * @param id - Document ID
+   * @param data - Fields to update (category, momentFort, isRoutine, deadLine, description, active)
+   */
+  async updateDocument(id: string, data: UpdateDocumentRequest): Promise<UpdateDocumentResponse> {
+    const response = await api.put<UpdateDocumentResponse>(
+      API_ENDPOINTS.documents.byId(id),
+      data
+    );
+    return response.data;
   },
 
   /**
@@ -243,17 +261,14 @@ export const documentService = {
 
   /**
    * Share a document with specific users
-   * @param id - Document ID
-   * @param users - Array of users with their permissions
+   * POST /NyamoroAI/api/documents/share
+   * @param data - ShareWithUsersRequest containing documentId, userIds, permissionLevel, message
    * @returns ShareWithUsersResponse
    */
-  async shareWithUsers(
-    id: string, 
-    users: Array<{ userId: string; permission: SharePermission }>
-  ): Promise<ShareWithUsersResponse> {
+  async shareWithUsers(data: ShareWithUsersRequest): Promise<ShareWithUsersResponse> {
     const response = await api.post<ShareWithUsersResponse>(
-      API_ENDPOINTS.documents.shareWithUsers(id),
-      { users }
+      API_ENDPOINTS.documents.share,
+      data
     );
     return response.data;
   },
@@ -265,6 +280,18 @@ export const documentService = {
   async getSharedDocuments(): Promise<SharedDocumentsResponse> {
     const response = await api.get<SharedDocumentsResponse>(
       API_ENDPOINTS.documents.shared
+    );
+    return response.data;
+  },
+
+  /**
+   * Delete a document permission
+   * DELETE /NyamoroAI/api/documents/permissions/:permissionId
+   * @param permissionId - Permission ID to delete
+   */
+  async deletePermission(permissionId: string): Promise<DeletePermissionResponse> {
+    const response = await api.delete<DeletePermissionResponse>(
+      API_ENDPOINTS.documents.permissions(permissionId)
     );
     return response.data;
   },

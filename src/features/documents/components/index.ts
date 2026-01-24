@@ -17,9 +17,16 @@ export type { DocumentUploadModalProps, UploadFormData } from './DocumentUploadM
 export { DocumentShareModal } from './DocumentShareModal';
 export type { DocumentShareModalProps, ShareFormData, SharePermission } from './DocumentShareModal';
 
+export { DocumentEditModal } from './DocumentEditModal';
+export type { DocumentEditModalProps, EditFormData } from './DocumentEditModal';
+
 // Sidebar & Menu
 export { DocumentSidebar } from './DocumentSidebar';
 export type { DocumentSidebarProps, StorageData, CategoryData } from './DocumentSidebar';
 
 export { DocumentContextMenu } from './DocumentContextMenu';
 export type { DocumentContextMenuProps } from './DocumentContextMenu';
+
+// Access Control & Share Links
+export { DocumentAccessControlModal } from './DocumentAccessControlModal';
+export { DocumentShareLinkModal } from './DocumentShareLinkModal';

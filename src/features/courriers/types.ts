@@ -73,6 +73,11 @@ export interface markAsReadResponse {
   success: string,
   message: string,
 }
+
+export interface markAsReasRequest {
+  id: string,
+  isRead: boolean,
+}
 // ============================================
 // CONFIG HELPERS - Adaptés pour l'API mails
 // ============================================
@@ -173,7 +178,7 @@ export const mapStatusToPriorite = (
 
 // Pagination pour l'API mails
 export interface CourriersPaginationMeta {
-  total: number;
+  totalSize: number;
   page: number;
   size: number;
   totalPages: number;

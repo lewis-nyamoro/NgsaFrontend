@@ -51,6 +51,7 @@ export default function CourriersPage() {
     error, 
     refetch,
     markAsProcessed,
+    markAsRead,
     archiveCourrier,
     deleteCourrier,
     transferCourrier,
@@ -81,8 +82,8 @@ export default function CourriersPage() {
 
   // Stats calculées depuis les données réelles
   const stats = [
-    { label: 'Entrants', value: courriers.filter(c => c.type === 'entrant').length, icon: <Inbox />, color: '#3385F0', bgColor: '#EAF3FD' },
-    { label: 'Sortants', value: courriers.filter(c => c.type === 'sortant').length, icon: <Send />, color: '#099F69', bgColor: '#E6F5F0' },
+    { label: 'Entrants', value: meta.totalElements, icon: <Inbox />, color: '#3385F0', bgColor: '#EAF3FD' },
+    { label: 'Sortants', value: 0, icon: <Send />, color: '#099F69', bgColor: '#E6F5F0' },
     { label: 'En attente', value: courriers.filter(c => c.statut === 'nouveau' || c.statut === 'en_cours').length, icon: <Schedule />, color: '#F68D2A', bgColor: '#FEEFE1' },
     { label: 'Archivés', value: courriers.filter(c => c.statut === 'archive').length, icon: <Archive />, color: '#77878F', bgColor: '#F4F7F9' },
   ];
@@ -133,8 +134,11 @@ export default function CourriersPage() {
 
   const handleMarkAsRead = async (courrier: Courrier) => {
     try {
-      await markAsProcessed(courrier.id);
+      const id = courrier.id;
+      const isRead = true;
+      await markAsRead({id, isRead});
       snackbar.showSuccess('Marqué comme traité');
+      viewModal.close()
     } catch (error) {
       console.error('Erreur lors du traitement:', error);
       snackbar.showError(
@@ -371,7 +375,7 @@ export default function CourriersPage() {
         <FormSelect label="Statut" options={[{ value: '', label: 'Tous' }, ...statutOptions]} />
         <FormSelect label="Priorité" options={[{ value: '', label: 'Toutes' }, ...prioriteOptions]} />
         <FormSelect label="Service" options={[{ value: '', label: 'Tous' }, ...servicesOptions]} />
-      </FormModal>*
+      </FormModal>*/}
 
       {/* Context Menu */}
       <ActionMenu

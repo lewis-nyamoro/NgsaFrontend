@@ -75,6 +75,7 @@ const createApiClient = (): AxiosInstance => {
   const client = axios.create({
     baseURL: API_CONFIG.baseUrl,
     timeout: API_CONFIG.timeout,
+    withCredentials: true, // Ajoute les cookies et credentials CORS
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',

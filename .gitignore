@@ -224,7 +224,6 @@ docker-compose.override.yml
 # SPECIFIC TO THIS PROJECT
 # ============================================
 # Upload directories
-uploads/
 temp_uploads/
 public/uploads/
 

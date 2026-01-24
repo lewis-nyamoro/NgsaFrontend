@@ -10,6 +10,15 @@ import { AuthUser } from '../auth/types';
 // DOCUMENT TYPES
 // ============================================
 
+export interface DocumentPermission {
+  id: string;
+  userId: number;
+  userName: string;
+  userEmail: string;
+  permissionLevel: 'VIEW' | 'EDIT' | 'ADMIN';
+  grantedAt: string;
+}
+
 export interface Document {
   id: string;
   type: string;
@@ -36,7 +45,8 @@ export interface Document {
   tags?: string[];
   isFavorite?: boolean;
   isShared?: boolean;
-  permissions?: string[];
+  permissions?: DocumentPermission[];
+  summary?: string 
 }
 
 export interface DocumentRoles {
@@ -146,6 +156,69 @@ export const UploadDocumentSchema = z.object({
 
 export type UploadDocumentRequest = z.infer<typeof UploadDocumentSchema>;
 
+// ============================================
+// UPDATE DOCUMENT
+// ============================================
+
+export const UpdateDocumentSchema = z.object({
+  category: z.string().optional(),
+  momentFort: z.boolean().optional(),
+  isRoutine: z.boolean().optional(),
+  deadLine: z.string().optional(), // ISO date string
+  summary: z.string().optional(),
+  active: z.boolean().optional(),
+});
+
+export type UpdateDocumentRequest = z.infer<typeof UpdateDocumentSchema>;
+
+export interface UpdateDocumentResponse {
+  id: string;
+  type: string;
+  minRole: DocumentRoles;
+  category: string;
+  deadLine: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isRoutine: boolean;
+  isActive: boolean;
+  createdBy: {
+    idUser: number;
+    login: string;
+    email: string;
+    nom: string;
+    telephone: string;
+    status: string;
+  };
+  tenant: DocumentTenant;
+  company: DocumentCompany;
+  fileType: string;
+  fileName: string;
+  fileSize: number;
+  fileUrl: string;
+  filePath: string;
+  storedFileName: string;
+  mimeType: string;
+  plan: {
+    id: string;
+    name: string;
+    planType: string;
+    startDate: string;
+    endDate: string;
+  } | null;
+  department: unknown | null;
+  message: string | null;
+  errorMessage: string | null;
+  success: boolean;
+  sourceType: string;
+  summary: string | null;
+  pertinence: string | null;
+  uploadBatchId: string | null;
+  aiProcessingStatus: string;
+  deadLineAsDate: number | null;
+  deadLineValid: boolean;
+  momentFort: boolean;
+}
+
 // Response from upload endpoint (matches API response)
 export interface UploadDocumentResponse {
   id: string;
@@ -231,19 +304,17 @@ export type SharePermission = 'VIEW' | 'EDIT' | 'ADMIN';
 
 export interface ShareWithUsersRequest {
   documentId: string;
-  users: Array<{
-    userId: string;
-    permission: SharePermission;
-  }>;
+  userIds: number[];
+  permissionLevel: SharePermission;
+  message?: string;
 }
 
 export interface ShareWithUsersResponse {
   success: boolean;
-  sharedWith: Array<{
-    userId: string;
-    userName: string;
-    permission: SharePermission;
-  }>;
+  notificationsSent: number;
+  documentId: string;
+  message: string;
+  totalShared: number;
 }
 
 // Shared documents response
@@ -253,6 +324,25 @@ export interface SharedDocumentsResponse {
   count: number;
   message: string;
   userId: string;
+}
+
+// ============================================
+// DELETE DOCUMENTS
+// ============================================
+
+export interface DocumentDeleteResponse {
+  success: boolean;
+  message: string;
+}
+
+// ============================================
+// DELETE PERMISSION
+// ============================================
+
+export interface DeletePermissionResponse {
+  data: null;
+  success: boolean;
+  message: string;
 }
 
 // ============================================

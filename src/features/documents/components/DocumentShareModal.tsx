@@ -70,10 +70,9 @@ export interface ShareUser {
 
 export interface ShareWithUsersRequest {
   documentId: string;
-  users: Array<{
-    userId: string;
-    permission: SharePermission;
-  }>;
+  userIds: number[];
+  permissionLevel: SharePermission;
+  message?: string;
 }
 
 export interface ShareFormData {
@@ -87,6 +86,7 @@ export interface DocumentShareModalProps {
   document: Document | null;
   onCreateShareLink: (documentId: string, expiresAt?: string | null) => Promise<ShareLinkResponse>;
   onShareWithUsers?: (data: ShareWithUsersRequest) => Promise<void>;
+  onDeletePermission?: (permissionId: string) => Promise<void>;
   availableUsers?: Array<{ id: string; email: string; name: string; avatar?: string }>;
   isLoading?: boolean;
   isLoadingUsers?: boolean;
@@ -115,6 +115,7 @@ export function DocumentShareModal({
   document: doc,
   onCreateShareLink,
   onShareWithUsers,
+  onDeletePermission,
   availableUsers = [],
   isLoading = false,
   isLoadingUsers = false,
@@ -232,12 +233,13 @@ export function DocumentShareModal({
     setError(null);
 
     try {
+      // Use the first selected user's permission as the permission level for all
+      const permissionLevel = selectedUsers[0]?.permission || 'VIEW';
       await onShareWithUsers({
         documentId: doc.id,
-        users: selectedUsers.map(u => ({
-          userId: u.id,
-          permission: u.permission,
-        })),
+        userIds: selectedUsers.map(u => parseInt(u.id, 10)),
+        permissionLevel,
+        message: `Document partagé: ${doc.fileName}`,
       });
       setSuccess(`Document partagé avec ${selectedUsers.length} utilisateur${selectedUsers.length > 1 ? 's' : ''}`);
       setSelectedUsers([]);
@@ -248,15 +250,27 @@ export function DocumentShareModal({
     }
   };
 
+  const handleDeletePermission = async (permissionId: string) => {
+    if (!onDeletePermission) return;
+
+    try {
+      await onDeletePermission(permissionId);
+      setSuccess('Accès révoqué avec succès');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur lors de la révocation');
+    }
+  };
+
   const handleClose = () => {
     onClose();
   };
 
   if (!doc) return null;
 
-  // Filter out already selected users from available users
+  // Filter out already selected users and document owner from available users
+  const ownerId = (doc.createdBy as any)?.idUser?.toString();
   const filteredAvailableUsers = availableUsers.filter(
-    u => !selectedUsers.some(su => su.id === u.id)
+    u => !selectedUsers.some(su => su.id === u.id) && u.id !== ownerId
   );
 
   return (
@@ -352,6 +366,11 @@ export function DocumentShareModal({
             icon={<PersonAdd sx={{ fontSize: 18 }} />} 
             iconPosition="start" 
             label="Utilisateurs" 
+          />
+          <Tab 
+            icon={<People sx={{ fontSize: 18 }} />} 
+            iconPosition="start" 
+            label="Accès" 
           />
         </Tabs>
 
@@ -543,21 +562,24 @@ export function DocumentShareModal({
                         }}
                       />
                     )}
-                    renderOption={(props, option) => (
-                      <Box component="li" {...props} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ width: 32, height: 32, fontSize: 14 }}>
-                          {option.name?.charAt(0) || option.email.charAt(0)}
-                        </Avatar>
-                        <Box>
-                          <Typography variant="body2" fontWeight={500}>
-                            {option.name || 'Sans nom'}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {option.email}
-                          </Typography>
+                    renderOption={(props, option) => {
+                      const { key, ...otherProps } = props;
+                      return (
+                        <Box component="li" key={key} {...otherProps} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                          <Avatar sx={{ width: 32, height: 32, fontSize: 14 }}>
+                            {option.name?.charAt(0) || option.email.charAt(0)}
+                          </Avatar>
+                          <Box>
+                            <Typography variant="body2" fontWeight={500}>
+                              {option.name || 'Sans nom'}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {option.email}
+                            </Typography>
+                          </Box>
                         </Box>
-                      </Box>
-                    )}
+                      );
+                    }}
                     noOptionsText="Aucun utilisateur trouvé"
                   />
                   <FormControl size="small" sx={{ minWidth: 130 }}>
@@ -661,6 +683,74 @@ export function DocumentShareModal({
                       </ListItem>
                     ))}
                   </List>
+                )}
+              </Box>
+            </Fade>
+          )}
+
+          {/* Tab 2: Manage Permissions */}
+          {activeTab === 2 && (
+            <Fade in={activeTab === 2}>
+              <Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  Gérer les accès existants au document
+                </Typography>
+
+                {doc.permissions && doc.permissions.length > 0 ? (
+                  <List sx={{ bgcolor: 'background.paper', borderRadius: 1 }}>
+                    {doc.permissions.map((permission) => (
+                      <ListItem
+                        key={permission.id}
+                        sx={{
+                          borderBottom: '1px solid',
+                          borderColor: 'divider',
+                          '&:last-child': { borderBottom: 'none' },
+                        }}
+                      >
+                        <ListItemAvatar>
+                          <Avatar sx={{ bgcolor: 'primary.light' }}>
+                            {permission.userName?.charAt(0) || permission.userEmail.charAt(0)}
+                          </Avatar>
+                        </ListItemAvatar>
+                        <ListItemText
+                          primary={
+                            <Typography variant="body2" fontWeight={500}>
+                              {permission.userName || 'Utilisateur'}
+                            </Typography>
+                          }
+                          secondary={
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                {permission.userEmail}
+                              </Typography>
+                              <Box sx={{ mt: 0.5 }}>
+                                <Chip
+                                  label={permissionLabels[permission.permissionLevel]}
+                                  size="small"
+                                  color={permissionColors[permission.permissionLevel]}
+                                  variant="outlined"
+                                />
+                              </Box>
+                            </Box>
+                          }
+                        />
+                        <ListItemSecondaryAction>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleDeletePermission(permission.id)}
+                            sx={{ color: 'error.main' }}
+                            title="Révoquer l'accès"
+                          >
+                            <Delete fontSize="small" />
+                          </IconButton>
+                        </ListItemSecondaryAction>
+                      </ListItem>
+                    ))}
+                  </List>
+                ) : (
+                  <Alert severity="info" sx={{ mt: 2 }}>
+                    Aucun accès partagé pour ce document
+                  </Alert>
                 )}
               </Box>
             </Fade>

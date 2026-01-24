@@ -61,6 +61,7 @@ export const API_ENDPOINTS = {
     shareLink: (id: string) => `${BASE.documents}/${id}/share/link`,
     shareWithUsers: (id: string) => `${BASE.documents}/${id}/share/users`,
     publicAccess: (shareId: string) => `${BASE.documents}/public/${shareId}`,
+    permissions: (permissionId: string) => `${BASE.documents}/permissions/${permissionId}`,
     move: `${BASE.documents}/move`,
     copy: `${BASE.documents}/copy`,
     search: `${BASE.documents}/search`,
@@ -89,6 +90,7 @@ export const API_ENDPOINTS = {
     forward: (id: string) => `${BASE.mails}/${id}/forward`,
     reply: (id: string) => `${BASE.mails}/${id}/reply`,
     archive: (id: string) => `${BASE.mails}/${id}/archive`,
+    markAsRead: ({id, isRead }: {id: string, isRead: boolean }) => `${BASE.mails}/${id}/update_read_status`,
   },
 
   // Tasks/Actions

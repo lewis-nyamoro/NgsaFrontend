@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Box, CircularProgress } from '@mui/material';
+import { Box } from '@mui/material';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { setCredentials, setLoading } from '@/store/slices/authSlice';
 import { authService } from '@/features/auth/services/authService';
@@ -16,6 +16,7 @@ import Header from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import Footer from '@/components/layout/Footer';
 import { NavigationLoader } from '@/components/common/layout/NavigationLoader';
+import { PageLoading } from '@/components/animations/LoadingOverlay';
 
 // ============================================
 // COMPONENT
@@ -62,16 +63,7 @@ export default function ProtectedLayout({
 
   // Show loading spinner during hydration
   if (!hydrated || isLoading) {
-    return (
-      <Box
-        display="flex"
-        justifyContent="center"
-        alignItems="center"
-        minHeight="100vh"
-      >
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoading message="Chargement de l'application..." height="100vh" />;
   }
 
   // Don't render if not authenticated

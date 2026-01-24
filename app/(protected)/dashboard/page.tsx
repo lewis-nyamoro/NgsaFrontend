@@ -17,6 +17,11 @@ import {
   Tab,
   Collapse,
 } from '@mui/material';
+import { motion } from 'framer-motion';
+import { PageTransition } from '@/components/animations/PageTransition';
+import { FadeIn } from '@/components/animations/FadeIn';
+import { StaggerContainer, StaggerItem } from '@/components/animations/StaggerContainer';
+import { StatsGridSkeleton, ChartSkeleton } from '@/components/animations/SkeletonLoader';
 import {
   TrendingUp,
   TrendingDown,
@@ -85,69 +90,77 @@ interface ActivityData {
 // COMPOSANTS INTERNES
 // ============================================================================
 
-// Carte KPI Premium
-function KpiCard({ data }: { data: KpiData }) {
+// Carte KPI Premium avec animation
+function KpiCard({ data, index = 0 }: { data: KpiData; index?: number }) {
   const isPositive = data.change && data.change > 0;
   const isNegative = data.change && data.change < 0;
 
   return (
-    <Paper
-      sx={{
-        p: 3,
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        transition: 'all 0.2s ease-in-out',
-        '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
-        },
-      }}
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: index * 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
+      whileHover={{ y: -4, transition: { duration: 0.2 } }}
+      whileTap={{ scale: 0.98 }}
     >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Avatar
-          sx={{
-            width: 48,
-            height: 48,
-            bgcolor: data.bgColor,
-            borderRadius: 2,
-          }}
-        >
-          <Box sx={{ color: data.color }}>{data.icon}</Box>
-        </Avatar>
-        {data.change !== undefined && (
-          <Chip
-            size="small"
-            icon={isPositive ? <TrendingUp sx={{ fontSize: 14 }} /> : isNegative ? <TrendingDown sx={{ fontSize: 14 }} /> : undefined}
-            label={`${isPositive ? '+' : ''}${data.change}%`}
+      <Paper
+        sx={{
+          p: 3,
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+          cursor: 'pointer',
+          transition: 'box-shadow 0.2s ease-out',
+          '&:hover': {
+            boxShadow: '0 12px 32px rgba(0,0,0,0.1)',
+          },
+        }}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <Avatar
             sx={{
-              bgcolor: isPositive ? 'success.light' : isNegative ? 'error.light' : 'grey.200',
-              color: isPositive ? 'success.dark' : isNegative ? 'error.dark' : 'grey.700',
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              '& .MuiChip-icon': {
-                color: 'inherit',
-              },
+              width: 48,
+              height: 48,
+              bgcolor: data.bgColor,
+              borderRadius: 2,
             }}
-          />
-        )}
-      </Box>
+          >
+            <Box sx={{ color: data.color }}>{data.icon}</Box>
+          </Avatar>
+          {data.change !== undefined && (
+            <Chip
+              size="small"
+              icon={isPositive ? <TrendingUp sx={{ fontSize: 14 }} /> : isNegative ? <TrendingDown sx={{ fontSize: 14 }} /> : undefined}
+              label={`${isPositive ? '+' : ''}${data.change}%`}
+              sx={{
+                bgcolor: isPositive ? 'success.light' : isNegative ? 'error.light' : 'grey.200',
+                color: isPositive ? 'success.dark' : isNegative ? 'error.dark' : 'grey.700',
+                fontWeight: 600,
+                fontSize: '0.75rem',
+                '& .MuiChip-icon': {
+                  color: 'inherit',
+                },
+              }}
+            />
+          )}
+        </Box>
 
-      <Box>
-        <Typography variant="h4" fontWeight={600} sx={{ mb: 0.5 }}>
-          {data.value}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {data.title}
-        </Typography>
-        {data.changeLabel && (
-          <Typography variant="caption" color="text.secondary">
-            {data.changeLabel}
+        <Box>
+          <Typography variant="h4" fontWeight={600} sx={{ mb: 0.5 }}>
+            {data.value}
           </Typography>
-        )}
-      </Box>
-    </Paper>
+          <Typography variant="body2" color="text.secondary">
+            {data.title}
+          </Typography>
+          {data.changeLabel && (
+            <Typography variant="caption" color="text.secondary">
+              {data.changeLabel}
+            </Typography>
+          )}
+        </Box>
+      </Paper>
+    </motion.div>
   );
 }
 
@@ -548,7 +561,7 @@ export default function DashboardPage() {
         }}
       >
         {kpiData.map((kpi, index) => (
-          <KpiCard key={index} data={kpi} />
+          <KpiCard key={index} data={kpi} index={index} />
         ))}
       </Box>
 

@@ -19,6 +19,8 @@ export interface PageHeaderAction {
   variant?: 'text' | 'outlined' | 'contained';
   color?: 'primary' | 'secondary' | 'error' | 'warning' | 'info' | 'success';
   disabled?: boolean;
+  loading?:  boolean;
+
 }
 
 export interface PageHeaderProps {
@@ -26,13 +28,14 @@ export interface PageHeaderProps {
   description?: string;
   actions?: PageHeaderAction[];
   children?: ReactNode;
+  loading?:  boolean;
 }
 
 // ============================================
 // COMPONENT
 // ============================================
 
-export function PageHeader({ title, description, actions, children }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, loading, children }: PageHeaderProps) {
   return (
     <Box
       sx={{
@@ -61,6 +64,7 @@ export function PageHeader({ title, description, actions, children }: PageHeader
           {actions.map((action, index) => (
             <Button
               key={index}
+              loading= {loading}
               variant={action.variant || 'outlined'}
               color={action.color || 'primary'}
               startIcon={action.icon}

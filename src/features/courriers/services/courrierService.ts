@@ -1,15 +1,23 @@
-import { api } from '@/core/api';
-import { API_ENDPOINTS } from '@/core/api/endpoints';
-import { Courrier, CourriersResponse, CourriersQueryParams, markAsReadResponse } from '../types';
-import { markAsRead } from '@/store/slices/notificationsSlice';
+import { api } from "@/core/api";
+import { API_ENDPOINTS } from "@/core/api/endpoints";
+import {
+  Courrier,
+  CourriersResponse,
+  CourriersQueryParams,
+  markAsReadResponse,
+  markAsReasRequest,
+} from "../types";
+import { markAsRead } from "@/store/slices/notificationsSlice";
 
-const COURRIERS_BASE_URL = '/NyamoroAI/api/mails';
+const COURRIERS_BASE_URL = "/mails";
 
 export const courrierService = {
   /**
    * Récupérer la liste des courriers depuis l'API /NyamoroAI/api/mails
    */
-  getCourriers: async (params?: CourriersQueryParams): Promise<CourriersResponse> => {
+  getCourriers: async (
+    params?: CourriersQueryParams
+  ): Promise<CourriersResponse> => {
     const response = await api.get<CourriersResponse>(
       API_ENDPOINTS.mails.list,
       { params }
@@ -17,25 +25,24 @@ export const courrierService = {
     return response.data;
   },
 
-
   /**
    * Récupérer un courrier par son ID
    */
   getCourrierById: async (id: string): Promise<Courrier> => {
-    const response = await api.get<Courrier>(
-      API_ENDPOINTS.mails.byId(id)
-    );
+    const response = await api.get<Courrier>(API_ENDPOINTS.mails.byId(id));
     return response.data;
   },
 
   /**
-   * Mark mails as read 
+   * Mark mails as read
    */
-
-  markAsRead: async (id: string, isRead: boolean): Promise<markAsReadResponse> => {
-    const response = await api.put<markAsReadResponse>(`${COURRIERS_BASE_URL}/${id}/update_read_status`, {
-      isRead
-    });
+  markAsRead: async (
+    id: string,
+    isRead: boolean
+  ): Promise<markAsReadResponse> => {
+    const response = await api.put<markAsReadResponse>(
+      `${COURRIERS_BASE_URL}/${id}/update_read_status?isRead=${isRead}`,
+    );
     return response.data;
   },
 

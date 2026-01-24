@@ -27,6 +27,7 @@ export interface DocumentContextMenuProps {
   onClose: () => void;
   onView?: (doc: Document) => void;
   onDownload?: (doc: Document) => void;
+  onEdit?: (doc: Document) => void;
   onRename?: (doc: Document) => void;
   onShare?: (doc: Document) => void;
   onMove?: (doc: Document) => void;
@@ -44,6 +45,7 @@ export function DocumentContextMenu({
   onClose,
   onView,
   onDownload,
+  onEdit,
   onRename,
   onShare,
   onMove,
@@ -73,9 +75,9 @@ export function DocumentContextMenu({
         <ListItemText>Télécharger</ListItemText>
       </MenuItem>
       <Divider />
-      <MenuItem onClick={() => handleAction(onRename)}>
+      <MenuItem onClick={() => handleAction(onEdit)}>
         <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
-        <ListItemText>Renommer</ListItemText>
+        <ListItemText>Modifier</ListItemText>
       </MenuItem>
       <MenuItem onClick={() => handleAction(onShare)}>
         <ListItemIcon><Share fontSize="small" /></ListItemIcon>

@@ -7,7 +7,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { documentService } from '../services/documentService';
-import { Document, DocumentsQueryParams, PaginationMeta, UploadDocumentRequest, CreateShareLinkRequest, ShareLinkResponse, SharePermission, ShareWithUsersResponse, SharedDocumentsResponse } from '../types';
+import { Document, DocumentsQueryParams, PaginationMeta, UploadDocumentRequest, CreateShareLinkRequest, ShareLinkResponse, ShareWithUsersRequest, ShareWithUsersResponse, SharedDocumentsResponse } from '../types';
 import { QUERY_KEYS } from '@/core/constants';
 
 // ============================================
@@ -116,8 +116,8 @@ export function useDocuments(params?: DocumentsQueryParams) {
    * Share with users
    */
   const shareWithUsersMutation = useMutation({
-    mutationFn: ({ id, users }: { id: string; users: Array<{ userId: string; permission: SharePermission }> }) => 
-      documentService.shareWithUsers(id, users),
+    mutationFn: (data: ShareWithUsersRequest) => 
+      documentService.shareWithUsers(data),
   });
 
   /**
