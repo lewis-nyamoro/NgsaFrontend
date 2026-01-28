@@ -65,6 +65,10 @@ import {
   UploadFormData,
   documentService,
 } from '@/features/documents';
+import { EnhancedDocumentShareModal, TeamSharedDocumentsView } from '@/features/documents/components';
+import { useSelector } from 'react-redux';
+import type { Document as APIDocument, Team } from '@/types/document';
+import { getTeamSharedDocuments, getAvailableTeams } from '@/services/documentShareService';
 import { useUsers, formatUserForDisplay } from '@/features/users';
 import { PageHeader, ConfirmDialog, FullModeOnly, ButtonLoader } from '@/components/common';
 import { StatCardSkeleton } from '@/components/common/loaders/StatCardSkeleton';
@@ -268,6 +272,7 @@ export default function DocumentsPage() {
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [createFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [enhancedShareModalOpen, setEnhancedShareModalOpen] = useState(false);
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -275,6 +280,11 @@ export default function DocumentsPage() {
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
+  const [selectedDocForTeamShare, setSelectedDocForTeamShare] = useState<APIDocument | null>(null);
+
+  // Récupération des infos d'authentification pour le partage par équipe
+  const token = useSelector((state: any) => state.auth.token);
+  const companyId = useSelector((state: any) => state.auth.user?.companyId);
 
   // Menu state
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -445,6 +455,19 @@ export default function DocumentsPage() {
   const handleShare = () => {
     setShareModalOpen(false);
     setSnackbar({ open: true, message: 'Document partagé', severity: 'success' });
+  };
+
+  const handleTeamShare = (doc: Document) => {
+    // Convertir Document vers APIDocument
+    const apiDoc: APIDocument = doc as any;
+    setSelectedDocForTeamShare(apiDoc);
+    setEnhancedShareModalOpen(true);
+  };
+
+  const handleTeamShareSuccess = () => {
+    setSnackbar({ open: true, message: '✅ Document partagé avec succès', severity: 'success' });
+    setEnhancedShareModalOpen(false);
+    refetch();
   };
 
   const handleCopyLink = (doc: Document) => {
@@ -655,39 +678,57 @@ export default function DocumentsPage() {
                 <Tab label="Récents" />
                 <Tab label="Favoris" />
                 <Tab label="Partagés" />
+                <Tab label="Reçus par équipe" />
               </Tabs>
             </Box>
           )}
 
-          {/* Table */}
-          <DocumentsTable
-            documents={displayedDocuments}
-            selectedDocs={selectedDocs}
-            isLoading={displayedLoading}
-            isPaginating={isPaginating}
-            error={displayedError}
-            pagination={activeTab === 3 ? undefined : meta}
-            onPageChange={(newPage) => {
-              setIsPaginating(true);
-              setPage(newPage);
-              // Reset isPaginating after a short delay
-              setTimeout(() => setIsPaginating(false), 500);
-            }}
-            onRowsPerPageChange={(newRowsPerPage) => {
-              setIsPaginating(true);
-              setRowsPerPage(newRowsPerPage);
-              setPage(0); // Reset to first page when changing rows per page
-              // Reset isPaginating after a short delay
-              setTimeout(() => setIsPaginating(false), 500);
-            }}
-            onSelectAll={handleSelectAll}
-            onSelectDoc={handleSelectDoc}
-            onViewDoc={handleViewDoc}
-            onPreviewDoc={handlePreviewDoc}
-            onToggleStar={handleToggleStar}
-            onDownload={handleDownload}
-            onMenuOpen={handleMenuOpen}
-          />
+          {/* Vue des partages d'équipes */}
+          {activeTab === 4 && token && companyId && (
+            <Box sx={{ p: 2 }}>
+              <TeamSharedDocumentsView
+                companyId={companyId}
+                token={token}
+                onDocumentClick={(doc) => {
+                  const apiDoc: APIDocument = doc as any;
+                  setSelectedDoc(apiDoc as any);
+                  setViewModalOpen(true);
+                }}
+              />
+            </Box>
+          )}
+
+          {/* Table - Hidden when Team Shares tab is active */}
+          {activeTab !== 4 && (
+            <DocumentsTable
+              documents={displayedDocuments}
+              selectedDocs={selectedDocs}
+              isLoading={displayedLoading}
+              isPaginating={isPaginating}
+              error={displayedError}
+              pagination={activeTab === 3 ? undefined : meta}
+              onPageChange={(newPage) => {
+                setIsPaginating(true);
+                setPage(newPage);
+                // Reset isPaginating after a short delay
+                setTimeout(() => setIsPaginating(false), 500);
+              }}
+              onRowsPerPageChange={(newRowsPerPage) => {
+                setIsPaginating(true);
+                setRowsPerPage(newRowsPerPage);
+                setPage(0); // Reset to first page when changing rows per page
+                // Reset isPaginating after a short delay
+                setTimeout(() => setIsPaginating(false), 500);
+              }}
+              onSelectAll={handleSelectAll}
+              onSelectDoc={handleSelectDoc}
+              onViewDoc={handleViewDoc}
+              onPreviewDoc={handlePreviewDoc}
+              onToggleStar={handleToggleStar}
+              onDownload={handleDownload}
+              onMenuOpen={handleMenuOpen}
+            />
+          )}
         </Paper>
 
         {/* Sidebar - Hidden in Essential mode */}
@@ -713,7 +754,7 @@ export default function DocumentsPage() {
         onView={handleViewDoc}
         onDownload={handleDownload}
         onEdit={(doc) => { setSelectedDoc(doc); setEditModalOpen(true); }}
-        onShare={(doc) => { setSelectedDoc(doc); setShareModalOpen(true); }}
+        onShare={(doc) => { handleTeamShare(doc); }}
         onMove={() => setMoveModalOpen(true)}
         onCopyLink={handleCopyLink}
         onDelete={() => setDeleteModalOpen(true)}
@@ -725,7 +766,7 @@ export default function DocumentsPage() {
         onClose={() => setViewModalOpen(false)}
         document={selectedDoc}
         onDownload={(doc) => { handleDownload(doc); setViewModalOpen(false); }}
-        onShare={(doc) => { setViewModalOpen(false); setSelectedDoc(doc); setShareModalOpen(true); }}
+        onShare={(doc) => { setViewModalOpen(false); handleTeamShare(doc); }}
         onEdit={(doc) => { setViewModalOpen(false); setSelectedDoc(doc); setEditModalOpen(true); }}
       />
 
@@ -740,7 +781,7 @@ export default function DocumentsPage() {
         isUploading={isUploading || isBatchUploading}
       />
 
-      {/* Share Modal */}
+      {/* Share Modal - Ancien système */}
       <DocumentShareModal
         open={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
@@ -764,6 +805,22 @@ export default function DocumentsPage() {
         isLoading={isCreatingShareLink}
         isLoadingUsers={isLoadingUsers}
       />
+
+      {/* Enhanced Share Modal - Nouveau système avec équipes */}
+      {selectedDocForTeamShare && token && companyId && (
+        <EnhancedDocumentShareModal
+          open={enhancedShareModalOpen}
+          onClose={() => {
+            setEnhancedShareModalOpen(false);
+            setSelectedDocForTeamShare(null);
+          }}
+          document={selectedDocForTeamShare}
+          companyId={companyId}
+          token={token}
+          onShareSuccess={handleTeamShareSuccess}
+          onCreateShareLink={createShareLink}
+        />
+      )}
 
       {/* Edit Modal */}
       <DocumentEditModal

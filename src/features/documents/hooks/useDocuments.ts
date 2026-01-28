@@ -33,10 +33,15 @@ export function useDocuments(params?: DocumentsQueryParams) {
     queryKey: [...QUERY_KEYS.documents, params],
     queryFn: () => documentService.getDocuments(params),
     staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2, // Retry 2 fois en cas d'échec
+    retryDelay: 1000, // Attendre 1s entre les retries
+    refetchOnWindowFocus: false, // Éviter les refetch au focus
   });
 
   /**
    * Get recent documents
+   * DISABLED: L'endpoint /recent n'existe pas sur le backend (404)
+   * Les documents récents sont calculés côté client à partir de la liste principale
    */
   const {
     data: recentDocuments,
@@ -44,11 +49,14 @@ export function useDocuments(params?: DocumentsQueryParams) {
   } = useQuery({
     queryKey: [...QUERY_KEYS.documents, 'recent'],
     queryFn: () => documentService.getRecentDocuments(),
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime: 2 * 60 * 1000,
+    enabled: false, // Désactivé - endpoint non disponible
   });
 
   /**
    * Get favorite documents
+   * DISABLED: L'endpoint /favorites n'existe pas sur le backend (404)
+   * Les favoris sont calculés côté client à partir de la liste principale
    */
   const {
     data: favoriteDocuments,
@@ -57,6 +65,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
     queryKey: [...QUERY_KEYS.documents, 'favorites'],
     queryFn: () => documentService.getFavoriteDocuments(),
     staleTime: 5 * 60 * 1000,
+    enabled: false, // Désactivé - endpoint non disponible
   });
 
   // ============================================

@@ -719,11 +719,11 @@ export function DocumentShareModal({
                             </Typography>
                           }
                           secondary={
-                            <Box>
-                              <Typography variant="caption" color="text.secondary">
+                            <Box component="span" sx={{ display: 'block' }}>
+                              <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
                                 {permission.userEmail}
                               </Typography>
-                              <Box sx={{ mt: 0.5 }}>
+                              <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
                                 <Chip
                                   label={permissionLabels[permission.permissionLevel]}
                                   size="small"
@@ -733,6 +733,7 @@ export function DocumentShareModal({
                               </Box>
                             </Box>
                           }
+                          secondaryTypographyProps={{ component: 'div' }}
                         />
                         <ListItemSecondaryAction>
                           <IconButton

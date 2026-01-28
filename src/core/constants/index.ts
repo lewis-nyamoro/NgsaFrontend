@@ -34,7 +34,7 @@ export const STORAGE_KEYS = {
 export const API_CONFIG = {
   baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/NyamoroAI/api',
   wsUrl: process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080',
-  timeout: 30000,
+  timeout: 60000, // 60 secondes pour éviter les timeouts sur les requêtes lentes
   retryAttempts: 3,
   retryDelay: 1000,
 } as const;

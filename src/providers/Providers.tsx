@@ -9,6 +9,8 @@ import { SnackbarProvider } from 'notistack';
 import { store } from '../store/index';
 import { hydrateFromStorage } from '../store/slices/authSlice';
 import auroraTheme from '../theme/auroraTheme';
+import { NotificationProvider } from '@/lib/notifications';
+import { Toaster } from 'react-hot-toast';
 
 // Create QueryClient inside component to avoid hydration issues
 function makeQueryClient() {
@@ -61,7 +63,10 @@ export function Providers({ children }: ProvidersProps) {
             }}
             autoHideDuration={5000}
           >
-            {children}
+            <NotificationProvider showToasts={true}>
+              <Toaster position="top-right" />
+              {children}
+            </NotificationProvider>
           </SnackbarProvider>
         </ThemeProvider>
       </QueryClientProvider>

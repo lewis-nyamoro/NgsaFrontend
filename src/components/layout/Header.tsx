@@ -33,6 +33,7 @@ import { logout } from '@/store/slices/authSlice';
 import { ROUTES } from '@/core/constants';
 import DisplayModeToggle from '@/components/common/DisplayModeToggle';
 import { authService } from '@/features/auth';
+import { NotificationBadge } from '@/lib/notifications';
 
 // ============================================
 // TYPES
@@ -116,17 +117,8 @@ export default function Header({ onMenuClick }: HeaderProps) {
           {/* Display Mode Toggle */}
           <DisplayModeToggle />
 
-          {/* Notifications */}
-          <IconButton
-            size="large"
-            aria-label="notifications"
-            color="inherit"
-            onClick={handleOpenNotifMenu}
-          >
-            <Badge badgeContent={3} color="error">
-              <Notifications />
-            </Badge>
-          </IconButton>
+          {/* Notifications SSE */}
+          <NotificationBadge onClick={handleOpenNotifMenu} />
 
           {/* User Menu */}
           <IconButton

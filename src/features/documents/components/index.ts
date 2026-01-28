@@ -30,3 +30,5 @@ export type { DocumentContextMenuProps } from './DocumentContextMenu';
 // Access Control & Share Links
 export { DocumentAccessControlModal } from './DocumentAccessControlModal';
 export { DocumentShareLinkModal } from './DocumentShareLinkModal';
+export { EnhancedDocumentShareModal } from './EnhancedDocumentShareModal';
+export { TeamSharedDocumentsView } from './TeamSharedDocumentsView';

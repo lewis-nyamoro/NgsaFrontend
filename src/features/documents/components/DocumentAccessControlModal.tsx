@@ -383,6 +383,7 @@ export function DocumentAccessControlModal({
                           )}
                         </Box>
                       }
+                      secondaryTypographyProps={{ component: 'div' }}
                     />
                     <ListItemSecondaryAction>
                       <IconButton
