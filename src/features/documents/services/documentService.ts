@@ -20,6 +20,8 @@ import {
   SharedDocumentsResponse,
   DocumentDeleteResponse,
   DeletePermissionResponse,
+  QuickShareDocumentRequest,
+  QuickShareDocumentResponse,
 } from '../types';
 
 // ============================================
@@ -147,6 +149,32 @@ export const documentService = {
 
     const response = await api.post<UploadDocumentResponse>(
       API_ENDPOINTS.documents.upload,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
+
+  
+  /**
+   * Quick share a new document
+   * Matches API: POST /NyamoroAI/api/documents/quick-share
+   */
+  async quickShareDocument(data: QuickShareDocumentRequest): Promise<QuickShareDocumentResponse> {
+    const formData = new FormData();
+    
+    // Required: file
+    data.files.forEach((file) => {
+      formData.append('files', file);
+    });
+    formData.append('recipients', JSON.stringify(data.recipients));
+
+    const response = await api.post<QuickShareDocumentResponse>(
+      API_ENDPOINTS.documents.quickShare,
       formData,
       {
         headers: {

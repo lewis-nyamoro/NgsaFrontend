@@ -28,6 +28,7 @@ export const apiEndpoints = {
   documentsList: '/documents',
   documentsById: (id: string) => `/documents/${id}`,
   documentsShare: '/documents/share',
+  documentsQuickShare: '/documents/quick-share',
   
   // Actions/Tasks
   actions: '/actions',

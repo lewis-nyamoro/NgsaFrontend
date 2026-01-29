@@ -156,6 +156,19 @@ export const UploadDocumentSchema = z.object({
 
 export type UploadDocumentRequest = z.infer<typeof UploadDocumentSchema>;
 
+
+// ============================================
+// QUICK SHARE DOCUMENT
+// ============================================
+
+
+export const QuickShareDocumentSchema = z.object({
+  files: z.array(z.instanceof(File)),
+  recipients: z.array(z.number()),
+});
+
+export type QuickShareDocumentRequest = z.infer<typeof QuickShareDocumentSchema>;
+
 // ============================================
 // UPDATE DOCUMENT
 // ============================================
@@ -280,6 +293,13 @@ export interface UploadDocumentResponse {
     name: string;
     niveau: number;
   };
+}
+
+
+// Response from quick share endpoint (matches API response)
+export interface QuickShareDocumentResponse {
+  createdCount: number;
+  documentIds: string[];
 }
 
 // ============================================
