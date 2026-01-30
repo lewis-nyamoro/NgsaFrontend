@@ -220,7 +220,6 @@ export function DocumentUploadModal({
     }
 
     dispatch(setLoading(false));
-    setHydrated(true);
   }, [dispatch, isAuthenticated]);
 
   // Don't render if not authenticated
