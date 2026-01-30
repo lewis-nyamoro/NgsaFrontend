@@ -5,7 +5,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -60,6 +60,9 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs, { Dayjs } from 'dayjs';
 import 'dayjs/locale/fr';
+import { useAppSelector, useAppDispatch } from '@/store/hooks';
+import { setCredentials, setLoading } from '@/store/slices/authSlice';
+import { authService } from '@/features/auth/services/authService';
 import { json } from 'stream/consumers';
 
 
@@ -195,6 +198,37 @@ export function DocumentUploadModal({
   const isFieldDisabled = effectiveUseAI || isUploading || isMultiUpload;
   const isFieldRequired = !effectiveUseAI;
 
+  
+  const dispatch = useAppDispatch();
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
+
+  // Hydrate auth state from localStorage
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const token = authService.getToken();
+    const storedUser = authService.getStoredUser();
+
+    if (token && storedUser && !isAuthenticated) {
+      dispatch(
+        setCredentials({
+          user: storedUser,
+          token,
+          refreshToken: null,
+        })
+      );
+    }
+
+    dispatch(setLoading(false));
+    setHydrated(true);
+  }, [dispatch, isAuthenticated]);
+
+  // Don't render if not authenticated
+  if (!isAuthenticated) {
+    return null;
+  }
+  
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       setFiles(Array.from(e.target.files));
@@ -229,7 +263,6 @@ export function DocumentUploadModal({
   };
 
   const handleSubmit = () => {
-    console.log("Handling submit with activeTab: ", activeTab);
 
     if(activeTab===0 && isFormValid){
       onSubmit({
@@ -301,12 +334,12 @@ export function DocumentUploadModal({
   };
 
   // Filter out already selected users and document owner from available users
-  const userObj = window.localStorage.getItem("ngsa_user");
+  const storedUser = authService.getStoredUser();
   let userId = '';
   var filteredAvailableUsers: PrintableUser[] = [];
 
-  if (userObj) {
-    userId = JSON.parse(userObj).id?.toString();
+  if (storedUser) {
+    userId = storedUser.id?.toString();
     filteredAvailableUsers = availableUsers.filter(
       u => !selectedUsers.some(su => su.id === u.id) && u.id !== userId
     );
@@ -314,7 +347,6 @@ export function DocumentUploadModal({
   // Check if form is valid
   const isFormValid = files.length > 0 && planId != '' && (isMultiUpload || effectiveUseAI || (category !== '' && sourceType !== ''));
   const isQuickShareFormValid = files.length > 0 && selectedUsers.length > 0;
-  console.log("is form valid ", isFormValid, "plan id  ", typeof (planId))
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="fr">
       <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>

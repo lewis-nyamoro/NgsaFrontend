@@ -456,7 +456,6 @@ export default function DocumentsPage() {
 
   
   const handleQuickShare = async (data: QuickShareFormData) => {
-    console.log("Handling Quick Share with : ",data);
     
     if (!data.files || data.files.length === 0) {
       setSnackbar({ open: true, message: 'Veuillez sélectionner un fichier', severity: 'error' });
