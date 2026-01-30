@@ -364,13 +364,11 @@ export default function DocumentsPage() {
     try {
       if (selectedDocs.length > 0) {
         const response = await Promise.all(selectedDocs.map((id) => deleteDocument(id)));
-        console.log(response);
         setSelectedDocs([]);
         setDeleteModalOpen(false);
         setSnackbar({ open: true, message: `${selectedDocs.length} élément(s) supprimé(s)`, severity: 'info' });
       } else if (menuDoc) {
         const response = await deleteDocument(menuDoc.id);
-        console.log("one doc response" ,response);
         setDeleteModalOpen(false);
       
         setSnackbar({ open: true, message: 'Document supprimé', severity: 'info' });
@@ -437,7 +435,6 @@ export default function DocumentsPage() {
           sourceType: data.sourceType,
           planId: data.planId || undefined,
         });
-        console.log("multi uplaod batch response ", res);
         dispatch(registerBatch(res));
         setLoader(false);
         setUploadModalOpen(false);

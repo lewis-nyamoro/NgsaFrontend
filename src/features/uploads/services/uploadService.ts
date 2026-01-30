@@ -104,7 +104,6 @@ export const uploadService = {
 
   async getBatchHistory(): Promise<UploadBatchTracking[]> {
     const response = await api.get<any>(API_ENDPOINTS.uploads.history());
-    console.log("historique des batches " , response.data )
     return response.data;
   },
 };

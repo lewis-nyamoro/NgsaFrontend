@@ -37,8 +37,6 @@ export default function UploadsTrackingPage() {
 
   useEffect(() => {
     if (activeBatches.length === 0) return;
-    console.log("batches id", batchIds)
-    console.log("batches length " , batches)
     const interval = window.setInterval(() => {
       refreshActiveBatches();
     }, 4000);

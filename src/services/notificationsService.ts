@@ -75,7 +75,6 @@ export const notificationsService = {
    *   size: 20,
    *   channel: 'internal',
    * });
-   * console.log(response.data.notifications);
    */
   getList: async (params?: NotificationListParams): Promise<NotificationListResponse> => {
     const response = await api.get<NotificationListResponse>(
