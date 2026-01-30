@@ -1,7 +1,7 @@
 // Configuration centralisée de l'application
 export const config = {
-  apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api',
-  wsUrl: process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080',
+  apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/NyamoroAI/api',
+  wsUrl: process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/NyamoroAI/api',
   appName: 'NGSA',
   appVersion: '1.0.0',
   tokenKey: 'ngsa_auth_token',
@@ -71,5 +71,12 @@ export const apiEndpoints = {
   
   // Notifications
   notifications: '/notifications',
-  notificationsMarkRead: '/notifications/mark-read',
+  notificationsSubscribe: '/notifications/subscribe',
+  notificationsUnread: '/notifications/unread',
+  notificationsUnreadCount: '/notifications/unread/count',
+  notificationsReadAll: '/notifications/read-all',
+  notificationsCreate: '/notifications/create',
+  notificationsById: (id: string) => `/notifications/${id}`,
+  notificationsMarkRead: (id: string) => `/notifications/${id}/read`,
+  notificationsByUser: (userId: string) => `/notifications/user/${userId}`,
 } as const;

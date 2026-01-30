@@ -78,7 +78,6 @@ export function DocumentsList() {
     );
   }
 
-  console.log("documents get", documents)
   // Render documents
   return (
     <Box>

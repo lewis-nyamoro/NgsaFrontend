@@ -21,31 +21,24 @@ export default function DraftsUploadsPage() {
   const batches = useMemo(() => historyBatches, [historyBatches]);
 
   const refreshActiveBatches = useCallback(async () => {
-    console.log("refreshActiveBatches appelée");
     setIsRefreshing(current => {
       if (current) return false; // Si déjà en cours, on ne fait rien
       
-      console.log("Lancement du refresh, current était:", current);
       // Lance l'opération async après la mise à jour
       (async () => {
         try {
           const active = batches.filter((b) => b.status !== 'COMPLETED');
-          console.log("Active batches trouvés:", active.length);
           await Promise.all(
             active.map(async (b) => {
               try {
-                console.log("Appel API pour batch:", b.batchId);
                 const status = await uploadService.getBatchStatus(b.batchId);
-                console.log("Status reçu:", status);
                 dispatch(upsertBatchStatus(status));
               } catch (e: any) {
-                console.log("Erreur pour batch", b.batchId, ":", e);
                 dispatch(setBatchError({ batchId: b.batchId, error: e?.message || 'Erreur rafraîchissement batch' }));
               }
             })
           );
         } finally {
-          console.log("Fin du refresh");
           setIsRefreshing(false);
         }
       })();

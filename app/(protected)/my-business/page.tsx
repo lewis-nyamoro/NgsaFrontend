@@ -366,7 +366,6 @@ export default function MyBusinessPage() {
         open={websiteModalOpen}
         onClose={() => setWebsiteModalOpen(false)}
         onSave={(data) => {
-          console.log('Website config:', data);
           markStepCompleted('website');
         }}
       />
@@ -375,7 +374,6 @@ export default function MyBusinessPage() {
         open={socialModalOpen}
         onClose={() => setSocialModalOpen(false)}
         onSave={(data) => {
-          console.log('Social media config:', data);
           markStepCompleted('social');
         }}
       />
@@ -384,7 +382,6 @@ export default function MyBusinessPage() {
         open={banksModalOpen}
         onClose={() => setBanksModalOpen(false)}
         onSave={(data) => {
-          console.log('Bank accounts:', data);
           markStepCompleted('banks');
         }}
       />
@@ -393,7 +390,6 @@ export default function MyBusinessPage() {
         open={capitalModalOpen}
         onClose={() => setCapitalModalOpen(false)}
         onSave={(data) => {
-          console.log('Capital config:', data);
           markStepCompleted('capital');
         }}
       />
@@ -402,7 +398,6 @@ export default function MyBusinessPage() {
         open={proceduresModalOpen}
         onClose={() => setProceduresModalOpen(false)}
         onSave={(data) => {
-          console.log('Procedures config:', data);
           markStepCompleted('procedures');
         }}
       />
@@ -411,7 +406,6 @@ export default function MyBusinessPage() {
         open={dohoneModalOpen}
         onClose={() => setDohoneModalOpen(false)}
         onSave={(data) => {
-          console.log('Dohone config:', data);
           markStepCompleted('dohone');
         }}
       />

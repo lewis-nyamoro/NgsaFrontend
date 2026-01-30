@@ -181,7 +181,7 @@ export function DocumentUploadModal({
   const [useAI, setUseAI] = useState(false);
 
   // Tab state
-  const [activeTab, setActiveTab] = useState(0 ? mode === 'upload' : 1);
+  const [activeTab, setActiveTab] = useState( mode === 'upload' ? 0 : 1);
 
   // User sharing states
   const [selectedUsers, setSelectedUsers] = useState<ShareUser[]>([]);
