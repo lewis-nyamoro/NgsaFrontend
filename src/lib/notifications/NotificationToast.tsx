@@ -11,9 +11,10 @@ import { Notification } from './types';
 interface NotificationToastProps {
   notification: Notification;
   visible?: boolean;
+  onClose?: () => void;
 }
 
-export default function NotificationToast({ notification, visible = true }: NotificationToastProps) {
+export default function NotificationToast({ notification, visible = true, onClose }: NotificationToastProps) {
   const data = notification.data;
 
   return (
@@ -56,7 +57,7 @@ export default function NotificationToast({ notification, visible = true }: Noti
       </div>
 
       {/* Contenu principal */}
-      <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+      <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }} onClick={onClose}>
         {/* Header: App name + timestamp */}
         <div
           style={{
@@ -117,6 +118,41 @@ export default function NotificationToast({ notification, visible = true }: Noti
           {data?.sharedBy} · {data?.documentName}
         </div>
       </div>
+
+      {/* Bouton fermer - toujours visible */}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose?.();
+        }}
+        style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '50%',
+          border: 'none',
+          background: 'rgba(0, 0, 0, 0.08)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          flexShrink: 0,
+          transition: 'all 0.15s ease',
+          marginLeft: '4px',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.background = 'rgba(0, 0, 0, 0.15)';
+          e.currentTarget.style.transform = 'scale(1.05)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = 'rgba(0, 0, 0, 0.08)';
+          e.currentTarget.style.transform = 'scale(1)';
+        }}
+        aria-label="Fermer"
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="rgba(0, 0, 0, 0.6)">
+          <path d="M11 4.27L9.73 3 7 5.73 4.27 3 3 4.27 5.73 7 3 9.73 4.27 11 7 8.27 9.73 11 11 9.73 8.27 7z" />
+        </svg>
+      </button>
 
       {/* Styles pour les animations iOS */}
       <style>{`

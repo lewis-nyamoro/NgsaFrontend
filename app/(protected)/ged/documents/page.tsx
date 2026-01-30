@@ -818,7 +818,9 @@ export default function DocumentsPage() {
           companyId={companyId}
           token={token}
           onShareSuccess={handleTeamShareSuccess}
-          onCreateShareLink={createShareLink}
+          onCreateShareLink={async (documentId, expiresAt) => {
+            return await createShareLink({ id: documentId, data: { expiresAt } });
+          }}
         />
       )}
 

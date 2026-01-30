@@ -1,28 +1,39 @@
 'use client';
 
 /**
- * @fileoverview Badge de notification avec compteur pour la navbar
+ * @fileoverview Badge de notification avec panneau dropdown et infinite scroll
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Badge, IconButton, Tooltip } from '@mui/material';
 import { Notifications as NotificationsIcon } from '@mui/icons-material';
 import { useNotifications } from './NotificationContext';
+import { NotificationPanel } from './NotificationPanel';
 
 interface NotificationBadgeProps {
-  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   color?: 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
   max?: number;
 }
 
 export function NotificationBadge({ 
-  onClick, 
   color = 'error',
   max = 99 
 }: NotificationBadgeProps) {
   const { unreadCount, isConnected, connectionState } = useNotifications();
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  const open = Boolean(anchorEl);
 
   const getTooltipTitle = () => {
+    if (open) return '';
     if (!isConnected) {
       return connectionState === 'connecting' 
         ? 'Connexion en cours...' 
@@ -35,23 +46,31 @@ export function NotificationBadge({
   };
 
   return (
-    <Tooltip title={getTooltipTitle()}>
-      <IconButton
-        onClick={onClick}
-        sx={{
-          color: isConnected ? 'inherit' : 'text.disabled',
-        }}
-      >
-        <Badge 
-          badgeContent={unreadCount} 
-          color={color}
-          max={max}
-          invisible={unreadCount === 0}
+    <>
+      <Tooltip title={getTooltipTitle()}>
+        <IconButton
+          onClick={handleClick}
+          sx={{
+            color: isConnected ? 'inherit' : 'text.disabled',
+          }}
         >
-          <NotificationsIcon />
-        </Badge>
-      </IconButton>
-    </Tooltip>
+          <Badge 
+            badgeContent={unreadCount} 
+            color={color}
+            max={max}
+            invisible={unreadCount === 0}
+          >
+            <NotificationsIcon />
+          </Badge>
+        </IconButton>
+      </Tooltip>
+
+      <NotificationPanel
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
+      />
+    </>
   );
 }
 

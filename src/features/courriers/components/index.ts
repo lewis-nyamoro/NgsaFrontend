@@ -5,6 +5,10 @@
 // Table
 export { CourrierTable } from './CourrierTable';
 
+// DataGrid (nouveau composant avec filtres MUI intégrés)
+export { CourrierDataGrid } from './CourrierDataGrid';
+export type { CourrierDataGridProps } from './CourrierDataGrid';
+
 // Modals
 export { CourrierViewModal } from './CourrierViewModal';
 export { CourrierCreateModal } from './CourrierCreateModal';
