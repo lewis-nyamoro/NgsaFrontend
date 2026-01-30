@@ -167,12 +167,16 @@ export const documentService = {
   async quickShareDocument(data: QuickShareDocumentRequest): Promise<QuickShareDocumentResponse> {
     const formData = new FormData();
     
+    
     // Required: file
     data.files.forEach((file) => {
       formData.append('files', file);
     });
-    formData.append('recipients', JSON.stringify(data.recipients));
-
+  
+   data.recipients.forEach((recipientId) => {
+        // Convertir en string et ajouter avec le nom "recipients"
+        formData.append('recipients', recipientId.toString());
+    });
     const response = await api.post<QuickShareDocumentResponse>(
       API_ENDPOINTS.documents.quickShare,
       formData,
