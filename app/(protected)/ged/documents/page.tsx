@@ -79,6 +79,7 @@ import { useDisplayMode } from '@/hooks/useDisplayMode';
 import { uploadService } from '@/features/uploads';
 import { useAppDispatch } from '@/store/hooks';
 import { registerBatch } from '@/store/slices/uploadBatchesSlice';
+import { QuickShareFormData } from '@/features/documents/components/DocumentUploadModal';
 
 // ============================================
 // CONSTANTS
@@ -229,6 +230,7 @@ export default function DocumentsPage() {
     deleteDocument,
     toggleFavorite,
     uploadDocument,
+    quickShareDocument,
     isUploading,
     createShareLink,
     isCreatingShareLink,
@@ -446,6 +448,39 @@ export default function DocumentsPage() {
       setSnackbar({ open: true, message: 'Erreur lors de l\'import du document', severity: 'error' });
     } finally {
       setIsBatchUploading(false);
+    }
+  };
+
+  
+  const handleQuickShare = async (data: QuickShareFormData) => {
+    
+    if (!data.files || data.files.length === 0) {
+      setSnackbar({ open: true, message: 'Veuillez sélectionner un fichier', severity: 'error' });
+      return;
+    }
+
+    try {
+      setLoader(true);
+      await quickShareDocument({
+        files: data.files,
+        recipients: data.recipients,
+      });
+
+      // Refresh documents list after successful upload
+      await refetch();
+      setLoader(false);
+      setUploadModalOpen(false);
+      setSnackbar({
+        open: true,
+        message: 'Document(s) partagé(s) avec succès',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Upload error:', error);
+      setSnackbar({ open: true, message: 'Erreur lors de l\'import du document', severity: 'error' });
+    } finally {
+      setIsBatchUploading(false);
+      setLoader(false);
     }
   };
 
@@ -772,7 +807,9 @@ export default function DocumentsPage() {
         open={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
         onSubmit={handleUpload}
+        onQuickShareSubmit={handleQuickShare}
         categories={categoryOptions}
+        availableUsers={users.map(formatUserForDisplay)}
         sourceTypes={sourceTypeOptions}
         plans={planOptions}
         isUploading={isUploading || isBatchUploading}

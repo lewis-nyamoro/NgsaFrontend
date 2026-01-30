@@ -5,7 +5,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -39,10 +39,10 @@ import {
   FormControl,
   Divider,
 } from '@mui/material';
-import { 
-  Close, 
-  Link as LinkIcon, 
-  ContentCopy, 
+import {
+  Close,
+  Link as LinkIcon,
+  ContentCopy,
   Check,
   InsertDriveFile,
   Schedule,
@@ -118,7 +118,7 @@ export function DocumentShareModal({
   onDeletePermission,
   availableUsers = [],
   isLoading = false,
-  isLoadingUsers = false,
+  isLoadingUsers = false
 }: DocumentShareModalProps) {
   // Tab state
   const [activeTab, setActiveTab] = useState(0);
@@ -156,16 +156,17 @@ export function DocumentShareModal({
     }
   }, [open]);
 
+
   // ============================================
   // PUBLIC LINK HANDLERS
   // ============================================
 
   const handleGenerateLink = async () => {
     if (!doc) return;
-    
+
     setIsGenerating(true);
     setError(null);
-    
+
     try {
       let expiresAt: string | null = null;
       if (hasExpiration) {
@@ -173,7 +174,7 @@ export function DocumentShareModal({
         date.setDate(date.getDate() + expirationDays);
         expiresAt = date.toISOString();
       }
-      
+
       const response = await onCreateShareLink(doc.id, expiresAt);
       setShareLink(response.publicUrl);
       setLinkGenerated(true);
@@ -186,7 +187,7 @@ export function DocumentShareModal({
 
   const handleCopyLink = async () => {
     if (!shareLink) return;
-    
+
     try {
       await navigator.clipboard.writeText(shareLink);
       setCopied(true);
@@ -202,7 +203,7 @@ export function DocumentShareModal({
 
   const handleAddUser = () => {
     if (!searchValue) return;
-    
+
     // Check if user already added
     if (selectedUsers.some(u => u.id === searchValue.id)) {
       setError('Cet utilisateur a déjà été ajouté');
@@ -221,7 +222,7 @@ export function DocumentShareModal({
   };
 
   const handleChangeUserPermission = (userId: string, permission: SharePermission) => {
-    setSelectedUsers(prev => prev.map(u => 
+    setSelectedUsers(prev => prev.map(u =>
       u.id === userId ? { ...u, permission } : u
     ));
   };
@@ -275,10 +276,10 @@ export function DocumentShareModal({
 
   return (
     <>
-      <Dialog 
-        open={open} 
-        onClose={handleClose} 
-        maxWidth="sm" 
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        maxWidth="sm"
         fullWidth
         PaperProps={{
           sx: {
@@ -289,10 +290,10 @@ export function DocumentShareModal({
         }}
       >
         {/* Header */}
-        <DialogTitle 
-          sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
+        <DialogTitle
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
             bgcolor: alpha('#3385F0', 0.05),
             borderBottom: '1px solid',
@@ -322,10 +323,10 @@ export function DocumentShareModal({
               <Typography variant="subtitle1" fontWeight={600}>
                 Partager le document
               </Typography>
-              <Typography 
-                variant="caption" 
+              <Typography
+                variant="caption"
                 color="text.secondary"
-                sx={{ 
+                sx={{
                   display: 'block',
                   maxWidth: 280,
                   overflow: 'hidden',
@@ -343,11 +344,11 @@ export function DocumentShareModal({
         </DialogTitle>
 
         {/* Tabs */}
-        <Tabs 
-          value={activeTab} 
+        <Tabs
+          value={activeTab}
           onChange={(_, v) => setActiveTab(v)}
-          sx={{ 
-            borderBottom: 1, 
+          sx={{
+            borderBottom: 1,
             borderColor: 'divider',
             px: 2,
             '& .MuiTab-root': {
@@ -357,20 +358,20 @@ export function DocumentShareModal({
             },
           }}
         >
-          <Tab 
-            icon={<LinkIcon sx={{ fontSize: 18 }} />} 
-            iconPosition="start" 
-            label="Lien public" 
+          <Tab
+            icon={<LinkIcon sx={{ fontSize: 18 }} />}
+            iconPosition="start"
+            label="Lien public"
           />
-          <Tab 
-            icon={<PersonAdd sx={{ fontSize: 18 }} />} 
-            iconPosition="start" 
-            label="Utilisateurs" 
+          <Tab
+            icon={<PersonAdd sx={{ fontSize: 18 }} />}
+            iconPosition="start"
+            label="Utilisateurs"
           />
-          <Tab 
-            icon={<People sx={{ fontSize: 18 }} />} 
-            iconPosition="start" 
-            label="Accès" 
+          <Tab
+            icon={<People sx={{ fontSize: 18 }} />}
+            iconPosition="start"
+            label="Accès"
           />
         </Tabs>
 
@@ -410,7 +411,7 @@ export function DocumentShareModal({
                       </Box>
                     }
                   />
-                  
+
                   <Fade in={hasExpiration}>
                     <Box sx={{ mt: 2, pl: 4 }}>
                       <TextField
@@ -452,8 +453,8 @@ export function DocumentShareModal({
                 ) : (
                   <Fade in={linkGenerated}>
                     <Box>
-                      <Alert 
-                        severity="success" 
+                      <Alert
+                        severity="success"
                         sx={{ mb: 2, borderRadius: 2 }}
                         icon={<Check />}
                       >

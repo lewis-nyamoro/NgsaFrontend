@@ -54,6 +54,7 @@ export const API_ENDPOINTS = {
     list: BASE.documents,
     byId: (id: string) => `${BASE.documents}/${id}`,
     upload: `${BASE.documents}/upload`,
+    quickShare: `${BASE.documents}/direct-share`,
     uploadMulti: `${BASE.documents}/upload/multi`,
     download: (id: string) => `${BASE.documents}/${id}/download`,
     share: `${BASE.documents}/share`,
