@@ -7,7 +7,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { documentService } from '../services/documentService';
-import { Document, DocumentsQueryParams, PaginationMeta, UploadDocumentRequest, CreateShareLinkRequest, ShareLinkResponse, ShareWithUsersRequest, ShareWithUsersResponse, SharedDocumentsResponse } from '../types';
+import { Document, DocumentsQueryParams, PaginationMeta, UploadDocumentRequest, CreateShareLinkRequest, ShareLinkResponse, ShareWithUsersRequest, ShareWithUsersResponse, SharedDocumentsResponse, QuickShareDocumentRequest } from '../types';
 import { QUERY_KEYS } from '@/core/constants';
 
 // ============================================
@@ -77,6 +77,18 @@ export function useDocuments(params?: DocumentsQueryParams) {
    */
   const uploadMutation = useMutation({
     mutationFn: (data: UploadDocumentRequest) => documentService.uploadDocument(data),
+    onSuccess: () => {
+      // Invalidate all document queries to refetch
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documents });
+    },
+  });
+
+  
+  /**
+   * Quick-share document
+   */
+  const quickShareMutation = useMutation({
+    mutationFn: (data: QuickShareDocumentRequest) => documentService.quickShareDocument(data),
     onSuccess: () => {
       // Invalidate all document queries to refetch
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documents });
@@ -237,6 +249,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
     // Actions
     refetch,
     uploadDocument: uploadMutation.mutateAsync,
+    quickShareDocument: quickShareMutation.mutateAsync,
     deleteDocument: deleteMutation.mutateAsync,
     toggleFavorite: toggleFavoriteMutation.mutateAsync,
     moveToTrash: moveToTrashMutation.mutateAsync,
