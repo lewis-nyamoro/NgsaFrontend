@@ -6,18 +6,12 @@
 export { DocumentsList } from './DocumentsList';
 export { DocumentsTable } from './DocumentsTable';
 export type { DocumentsTableProps } from './DocumentsTable';
+export { DocumentGridView } from './DocumentGridView';
 
 // DataGrid (nouveau composant avec filtres MUI intégrés)
 export { DocumentsDataGrid } from './DocumentsDataGrid';
 export type { DocumentsDataGridProps } from './DocumentsDataGrid';
-
-// Badge pour nouveaux documents
-export { NewDocumentsBadge } from './NewDocumentsBadge';
-export type { NewDocumentsBadgeProps } from './NewDocumentsBadge';
-
-// Exemple d'utilisation des tabs avec badges
-export { DocumentsTabsExample } from './DocumentsTabsExample';
-
+        
 // Modals
 export { DocumentViewModal } from './DocumentViewModal';
 export type { DocumentViewModalProps } from './DocumentViewModal';
@@ -43,3 +37,24 @@ export { DocumentAccessControlModal } from './DocumentAccessControlModal';
 export { DocumentShareLinkModal } from './DocumentShareLinkModal';
 export { EnhancedDocumentShareModal } from './EnhancedDocumentShareModal';
 export { TeamSharedDocumentsView } from './TeamSharedDocumentsView';
+
+// Folder Management
+export { FolderBreadcrumb } from './FolderBreadcrumb';
+export { FolderList } from './FolderList';
+export { FolderGridView } from './FolderGridView';
+export { default as FolderListView } from './FolderListView';
+export { FolderContentView } from './FolderContentView';
+export { FolderFormModal } from './FolderFormModal';
+export { ViewModeSwitch } from './ViewModeSwitch';
+export type { ViewType } from './ViewModeSwitch';
+
+// Document-Folder Operations
+export { MoveToFolderModal } from './MoveToFolderModal';
+export type { MoveToFolderModalProps, DocumentToMove } from './MoveToFolderModal';
+
+// Toolbar & Stats
+export { DocumentsToolbar } from './DocumentsToolbar';
+export { DocumentsStats } from './DocumentsStats';
+export type { StatItem } from './DocumentsStats';
+
+

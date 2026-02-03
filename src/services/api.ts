@@ -1,6 +1,51 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { config, apiEndpoints } from '@/lib/config';
 
+// ============================================
+// TOKEN VALIDATION
+// ============================================
+const isTokenExpired = (token: string): boolean => {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const expirationTime = payload.exp * 1000;
+    const currentTime = Date.now();
+    const bufferTime = 60000; // 1 minute de marge
+    return currentTime >= (expirationTime - bufferTime);
+  } catch {
+    return true;
+  }
+};
+
+const validateAuthentication = (): boolean => {
+  if (typeof window === 'undefined') return true;
+  
+  const token = localStorage.getItem('ngsa_auth_token');
+  
+  if (!token) {
+    return false;
+  }
+  
+  if (isTokenExpired(token)) {
+    return false;
+  }
+  
+  return true;
+};
+
+const clearAuthAndRedirect = () => {
+  if (typeof window === 'undefined') return;
+  
+  localStorage.removeItem('ngsa_auth_token');
+  localStorage.removeItem('ngsa_refresh_token');
+  localStorage.removeItem('ngsa_user');
+  
+  window.dispatchEvent(new CustomEvent('auth:logout', { 
+    detail: { reason: 'session_expired' } 
+  }));
+  
+  window.location.href = '/login?session=expired';
+};
+
 // Créer l'instance Axios
 const api: AxiosInstance = axios.create({
   baseURL: config.apiBaseUrl,
@@ -10,10 +55,36 @@ const api: AxiosInstance = axios.create({
   },
 });
 
-// Intercepteur de requête pour ajouter le token
+// Intercepteur de requête pour ajouter le token et vérifier l'authentification
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     if (typeof window !== 'undefined') {
+      // Exclure les endpoints publics de la vérification
+      const publicEndpoints = [
+        apiEndpoints.login,
+        apiEndpoints.register,
+        '/forgot-password',
+        '/reset-password',
+      ];
+      
+      const isPublicEndpoint = publicEndpoints.some(endpoint => 
+        config.url?.includes(endpoint)
+      );
+      
+      // Vérifier l'authentification pour les endpoints protégés
+      if (!isPublicEndpoint) {
+        const isAuthenticated = validateAuthentication();
+        
+        if (!isAuthenticated) {
+          clearAuthAndRedirect();
+          return Promise.reject({
+            message: 'Session expirée ou invalide',
+            code: 'AUTH_REQUIRED',
+            status: 401,
+          });
+        }
+      }
+      
       const token = localStorage.getItem('ngsa_auth_token');
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -34,6 +105,11 @@ api.interceptors.response.use(
 
     // Gestion de l'erreur 401 (token expiré)
     if (error.response?.status === 401 && !originalRequest._retry) {
+      // Éviter les boucles infinies sur le refresh endpoint
+      if (originalRequest.url?.includes(apiEndpoints.refresh)) {
+        clearAuthAndRedirect();
+        return Promise.reject(error);
+      }
       originalRequest._retry = true;
 
       try {
@@ -64,16 +140,16 @@ api.interceptors.response.use(
         }
       } catch (refreshError) {
         // Si le refresh échoue, déconnecter l'utilisateur
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('ngsa_auth_token');
-          localStorage.removeItem('ngsa_refresh_token');
-          localStorage.removeItem('ngsa_user');
-          window.location.href = '/login';
-        }
+        clearAuthAndRedirect();
         return Promise.reject(refreshError);
       }
     }
 
+    // Gestion des erreurs 403 (forbidden)
+    if (error.response?.status === 403) {
+      console.error('Accès refusé:', error.response.data);
+    }
+    
     // Gestion des autres erreurs
     if (error.response?.status === 500) {
       console.error('Erreur serveur:', error.response.data);

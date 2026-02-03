@@ -40,7 +40,36 @@ export default function ProtectedLayout({
     const token = authService.getToken();
     const storedUser = authService.getStoredUser();
 
-    if (token && storedUser && !isAuthenticated) {
+    if (token && storedUser) {
+      // Toujours restaurer les credentials si on a un token valide
+      dispatch(
+        setCredentials({
+          user: storedUser,
+          token,
+          refreshToken: null,
+        })
+      );
+      dispatch(setLoading(false));
+      setHydrated(true);
+    } else {
+      // Pas de token, on peut rediriger
+      dispatch(setLoading(false));
+      setHydrated(true);
+    }
+  }, [dispatch]);
+
+  // Redirect if not authenticated - vérifie aussi localStorage comme backup
+  useEffect(() => {
+    if (!hydrated || isLoading) return;
+    
+    // Double vérification avec localStorage pour éviter les redirections erronées
+    const token = authService.getToken();
+    const storedUser = authService.getStoredUser();
+    
+    if (!isAuthenticated && !token && !storedUser) {
+      router.push(ROUTES.login);
+    } else if (!isAuthenticated && token && storedUser) {
+      // Token présent mais state pas encore sync - recharger les credentials
       dispatch(
         setCredentials({
           user: storedUser,
@@ -49,25 +78,21 @@ export default function ProtectedLayout({
         })
       );
     }
-
-    dispatch(setLoading(false));
-    setHydrated(true);
-  }, [dispatch, isAuthenticated]);
-
-  // Redirect if not authenticated
-  useEffect(() => {
-    if (hydrated && !isLoading && !isAuthenticated) {
-      router.push(ROUTES.login);
-    }
-  }, [hydrated, isLoading, isAuthenticated, router]);
+  }, [hydrated, isLoading, isAuthenticated, router, dispatch]);
 
   // Show loading spinner during hydration
   if (!hydrated || isLoading) {
     return <PageLoading message="Chargement de l'application..." height="100vh" />;
   }
 
-  // Don't render if not authenticated
+  // Don't render if not authenticated - mais vérifie localStorage d'abord
   if (!isAuthenticated) {
+    const token = authService.getToken();
+    const storedUser = authService.getStoredUser();
+    // Si on a un token valide en localStorage, ne pas retourner null (évite le flash)
+    if (token && storedUser) {
+      return <PageLoading message="Restauration de la session..." height="100vh" />;
+    }
     return null;
   }
 

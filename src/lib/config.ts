@@ -25,6 +25,8 @@ export const apiEndpoints = {
   
   // Documents
   documentsUpload: '/documents/upload',
+  documentsBatchUpload: '/documents/batch-upload',
+  documentsUploadToFolder: '/documents/upload-to-folder',
   documentsList: '/documents',
   documentsById: (id: string) => `/documents/${id}`,
   documentsShare: '/documents/share',

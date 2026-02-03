@@ -74,4 +74,79 @@ export const documentsService = {
     });
     return response.data;
   },
+
+  // Batch upload avec plan par défaut
+  batchUpload: async (
+    files: File[], 
+    options?: { 
+      category?: string; 
+      plan?: string;
+      onProgress?: (progress: number) => void;
+    }
+  ) => {
+    const formData = new FormData();
+    
+    files.forEach((file, index) => {
+      formData.append(`files`, file);
+    });
+    
+    // Plan par défaut pour éviter les erreurs backend
+    formData.append('plan', options?.plan || 'default');
+    if (options?.category) formData.append('category', options.category);
+
+    if (options?.onProgress) {
+      const response = await uploadWithProgress(
+        apiEndpoints.documentsBatchUpload,
+        formData,
+        options.onProgress
+      );
+      return response.data;
+    }
+
+    const response = await api.post(
+      apiEndpoints.documentsBatchUpload,
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
+    );
+    return response.data;
+  },
+
+  // Upload vers un dossier spécifique
+  uploadToFolder: async (
+    file: File,
+    folderId: string,
+    options?: {
+      category?: string;
+      plan?: string;
+      onProgress?: (progress: number) => void;
+    }
+  ) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folderId', folderId);
+    
+    // Plan par défaut pour éviter les erreurs backend
+    formData.append('plan', options?.plan || 'default');
+    if (options?.category) formData.append('category', options.category);
+
+    if (options?.onProgress) {
+      const response = await uploadWithProgress(
+        apiEndpoints.documentsUploadToFolder,
+        formData,
+        options.onProgress
+      );
+      return response.data;
+    }
+
+    const response = await api.post(
+      apiEndpoints.documentsUploadToFolder,
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
+    );
+    return response.data;
+  },
 };

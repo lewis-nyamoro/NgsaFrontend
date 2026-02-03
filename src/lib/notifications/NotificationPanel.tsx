@@ -65,23 +65,34 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
   
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Charger les notifications non lues depuis l'API
+  // Charger toutes les notifications depuis l'API (lues et non-lues)
   const loadNotifications = useCallback(async (pageNum: number, append = false) => {
     if (isLoading || isLoadingMore) return;
     
     dispatch(append ? setNotificationsLoadingMore(true) : setNotificationsLoading(true));
     
     try {
-      // Utiliser getUnread pour récupérer les notifications non lues en priorité
-      const response = await notificationsService.getUnread({
+      // Utiliser getList pour récupérer TOUTES les notifications
+      const response = await notificationsService.getList({
         page: pageNum,
         size: PAGE_SIZE,
+        channel: 'internal', // Filtrer par canal internal
       });
       
       const data = response.data;
       if (data) {
+        // Trier les notifications : non-lues en haut, lues en bas
+        const sortedNotifications = [...(data.notifications || [])].sort((a, b) => {
+          // D'abord par statut de lecture (non-lues en premier)
+          if (a.read !== b.read) {
+            return a.read ? 1 : -1;
+          }
+          // Ensuite par date (plus récentes en premier)
+          return new Date(b.sentDate).getTime() - new Date(a.sentDate).getTime();
+        });
+        
         dispatch(setNotifications({
-          notifications: data.notifications || [],
+          notifications: sortedNotifications,
           pagination: {
             total: data.total,
             totalPages: data.totalPages,
@@ -231,14 +242,15 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
       slotProps={{
         paper: {
           sx: {
-            width: 400,
-            maxHeight: 520,
-            borderRadius: '20px',
+            width: { xs: '100vw', sm: 420, md: 450 },
+            maxWidth: '100%',
+            maxHeight: { xs: '100vh', sm: 580, md: 620 },
+            borderRadius: { xs: 0, sm: '20px' },
             overflow: 'hidden',
             background: 'rgba(255, 255, 255, 0.95)',
             backdropFilter: 'blur(20px)',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
-            mt: 1,
+            mt: { xs: 0, sm: 1 },
           },
         },
       }}
@@ -327,7 +339,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
         ref={scrollContainerRef}
         onScroll={handleScroll}
         sx={{
-          maxHeight: 420,
+          maxHeight: { xs: 'calc(100vh - 80px)', sm: 480, md: 520 },
           overflowY: 'auto',
           '&::-webkit-scrollbar': { width: 6 },
           '&::-webkit-scrollbar-track': { background: 'transparent' },
@@ -359,32 +371,80 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
           </Box>
         ) : (
           <>
-            {notifications.map((notification, index) => (
+            {/* Section des notifications non-lues */}
+            {notifications.some(n => !n.read) && (
+              <Box sx={{ mb: 1 }}>
+                <Typography
+                  sx={{
+                    px: 2.5,
+                    py: 1.5,
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#667eea',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    background: 'rgba(102, 126, 234, 0.05)',
+                    borderBottom: '1px solid rgba(102, 126, 234, 0.1)',
+                  }}
+                >
+                  Non lues ({notifications.filter(n => !n.read).length})
+                </Typography>
+              </Box>
+            )}
+            
+            {notifications.map((notification, index) => {
+              // Vérifier si on doit afficher le séparateur "Lues"
+              const isFirstRead = !notification.read === false && 
+                (index === 0 || !notifications[index - 1].read === true);
+              
+              return (
               <React.Fragment key={notification.id}>
+                {/* Section des notifications lues */}
+                {isFirstRead && (
+                  <Box sx={{ mt: 2, mb: 1 }}>
+                    <Typography
+                      sx={{
+                        px: 2.5,
+                        py: 1.5,
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: '#94a3b8',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
+                        background: 'rgba(148, 163, 184, 0.05)',
+                        borderBottom: '1px solid rgba(148, 163, 184, 0.1)',
+                      }}
+                    >
+                      Lues ({notifications.filter(n => n.read).length})
+                    </Typography>
+                  </Box>
+                )}
                 <Box
                   onClick={() => !notification.read && handleMarkAsRead(notification.id)}
                   sx={{
                     display: 'flex',
-                    gap: 1.5,
-                    px: 2.5,
-                    py: 2,
+                    gap: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 2.5 },
+                    py: { xs: 1.5, sm: 2 },
                     cursor: notification.read ? 'default' : 'pointer',
                     background: notification.read 
                       ? 'transparent' 
                       : 'linear-gradient(90deg, rgba(102, 126, 234, 0.05) 0%, transparent 100%)',
                     transition: 'all 0.2s ease',
+                    opacity: notification.read ? 0.7 : 1,
                     '&:hover': {
                       background: notification.read
                         ? 'rgba(0, 0, 0, 0.02)'
                         : 'rgba(102, 126, 234, 0.08)',
+                      opacity: 1,
                     },
                   }}
                 >
                   {/* Icône */}
                   <Box
                     sx={{
-                      width: 40,
-                      height: 40,
+                      width: { xs: 36, sm: 40 },
+                      height: { xs: 36, sm: 40 },
                       borderRadius: '12px',
                       background: notification.category === 'document_share'
                         ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
@@ -415,9 +475,9 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                       <Typography
                         sx={{
-                          fontSize: '14px',
+                          fontSize: { xs: '13px', sm: '14px' },
                           fontWeight: notification.read ? 500 : 600,
-                          color: '#1a1a2e',
+                          color: notification.read ? '#64748b' : '#1a1a2e',
                           lineHeight: 1.3,
                           flex: 1,
                         }}
@@ -455,8 +515,8 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                     
                     <Typography
                       sx={{
-                        fontSize: '13px',
-                        color: '#64748b',
+                        fontSize: { xs: '12px', sm: '13px' },
+                        color: notification.read ? '#94a3b8' : '#64748b',
                         mt: 0.5,
                         lineHeight: 1.4,
                         display: '-webkit-box',
@@ -504,7 +564,8 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                   <Divider sx={{ mx: 2.5, borderColor: 'rgba(0, 0, 0, 0.04)' }} />
                 )}
               </React.Fragment>
-            ))}
+            );
+            })}
 
             {/* Loading indicator pour infinite scroll */}
             {isLoadingMore && (
@@ -515,16 +576,24 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
 
             {/* Message fin de liste */}
             {!pagination.hasMore && notifications.length > 0 && (
-              <Typography
+              <Box
                 sx={{
                   textAlign: 'center',
-                  py: 2,
-                  fontSize: '12px',
-                  color: '#94a3b8',
+                  py: 3,
+                  px: 2,
                 }}
               >
-                Toutes les notifications chargées
-              </Typography>
+                <Divider sx={{ mb: 2, borderColor: 'rgba(0, 0, 0, 0.06)' }} />
+                <Typography
+                  sx={{
+                    fontSize: '12px',
+                    color: '#94a3b8',
+                    fontStyle: 'italic',
+                  }}
+                >
+                  ✓ Toutes les notifications chargées
+                </Typography>
+              </Box>
             )}
           </>
         )}

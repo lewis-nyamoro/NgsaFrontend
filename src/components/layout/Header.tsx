@@ -34,6 +34,7 @@ import { ROUTES } from '@/core/constants';
 import DisplayModeToggle from '@/components/common/DisplayModeToggle';
 import { authService } from '@/features/auth';
 import { NotificationBadge } from '@/lib/notifications';
+import { NavigationButtons } from '@/components/common/navigation/NavigationButtons';
 
 // ============================================
 // TYPES
@@ -107,8 +108,11 @@ export default function Header({ onMenuClick }: HeaderProps) {
           <MenuIcon />
         </IconButton>
 
+        {/* Navigation Buttons */}
+        <NavigationButtons variant="compact" />
+
         {/* Title */}
-        <Typography variant="h6" component="div" sx={{ flexGrow: 1, color: 'text.primary' }}>
+        <Typography variant="h6" component="div" sx={{ flexGrow: 1, color: 'text.primary', ml: 2 }}>
           Nyamoro AI
         </Typography>
 
