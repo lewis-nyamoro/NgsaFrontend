@@ -86,6 +86,25 @@ const initialState: NotificationsState = {
 };
 
 // =============================================================================
+// UTILITAIRES DE TRI
+// =============================================================================
+
+/**
+ * Trie les notifications : non-lues en haut, lues en bas
+ * Au sein de chaque groupe, tri par date décroissante (plus récentes en premier)
+ */
+const sortNotifications = (notifications: Notification[]): Notification[] => {
+  return [...notifications].sort((a, b) => {
+    // D'abord par statut de lecture (non-lues en premier)
+    if (a.read !== b.read) {
+      return a.read ? 1 : -1;
+    }
+    // Ensuite par date (plus récentes en premier)
+    return new Date(b.sentDate).getTime() - new Date(a.sentDate).getTime();
+  });
+};
+
+// =============================================================================
 // TYPES DE PAYLOAD
 // =============================================================================
 
@@ -141,10 +160,12 @@ const notificationsSlice = createSlice({
         // Mode infinite scroll: éviter les doublons
         const existingIds = new Set(state.notifications.map(n => n.id));
         const newNotifications = notifications.filter(n => !existingIds.has(n.id));
-        state.notifications = [...state.notifications, ...newNotifications];
+        const combined = [...state.notifications, ...newNotifications];
+        // Trier après ajout
+        state.notifications = sortNotifications(combined);
       } else {
-        // Mode reset: remplacer tout
-        state.notifications = notifications;
+        // Mode reset: remplacer tout et trier
+        state.notifications = sortNotifications(notifications);
       }
       
       // Recalculer le compteur de non lues
@@ -174,8 +195,10 @@ const notificationsSlice = createSlice({
     addNotification: (state, action: PayloadAction<Notification>) => {
       const exists = state.notifications.some(n => n.id === action.payload.id);
       if (!exists) {
-        // Ajouter en tête de liste
-        state.notifications.unshift(action.payload);
+        // Ajouter la notification
+        state.notifications.push(action.payload);
+        // Trier pour maintenir l'ordre (non-lues en haut)
+        state.notifications = sortNotifications(state.notifications);
         
         // Incrémenter le compteur si non lue
         if (!action.payload.read) {
@@ -200,6 +223,8 @@ const notificationsSlice = createSlice({
         notification.read = true;
         notification.status = 'READ';
         state.unreadCount = Math.max(0, state.unreadCount - 1);
+        // Retrier pour déplacer la notification lue vers le bas
+        state.notifications = sortNotifications(state.notifications);
       }
     },
 
@@ -222,6 +247,10 @@ const notificationsSlice = createSlice({
       });
       
       state.unreadCount = Math.max(0, state.unreadCount - markedCount);
+      // Retrier après marquage multiple
+      if (markedCount > 0) {
+        state.notifications = sortNotifications(state.notifications);
+      }
     },
 
     /**
@@ -236,6 +265,8 @@ const notificationsSlice = createSlice({
         n.status = 'READ';
       });
       state.unreadCount = 0;
+      // Retrier après marquage global (toutes les notifications passent en bas)
+      state.notifications = sortNotifications(state.notifications);
     },
 
     /**

@@ -41,7 +41,7 @@ export function NewDocumentsBadge({
     <Badge
       badgeContent={count}
       color={color}
-      showZero={showZero}
+      invisible={count === 0 && !showZero}
       max={99}
       sx={{
         '& .MuiBadge-badge': {

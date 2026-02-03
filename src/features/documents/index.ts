@@ -15,6 +15,7 @@ export { useDocuments, useDocument, useSharedDocuments } from './hooks';
 export {
   DocumentsList,
   DocumentsTable,
+  DocumentGridView,
   DocumentViewModal,
   DocumentUploadModal,
   DocumentShareModal,

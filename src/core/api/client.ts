@@ -59,6 +59,35 @@ const storage = {
 let isRefreshing = false;
 let refreshSubscribers: Array<(token: string) => void> = [];
 
+// ============================================
+// TOKEN VALIDATION
+// ============================================
+const isTokenExpired = (token: string): boolean => {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const expirationTime = payload.exp * 1000;
+    const currentTime = Date.now();
+    const bufferTime = 60000; // 1 minute de marge
+    return currentTime >= (expirationTime - bufferTime);
+  } catch {
+    return true;
+  }
+};
+
+const validateAuthentication = (): boolean => {
+  const token = storage.get(STORAGE_KEYS.AUTH_TOKEN);
+  
+  if (!token) {
+    return false;
+  }
+  
+  if (isTokenExpired(token)) {
+    return false;
+  }
+  
+  return true;
+};
+
 const subscribeTokenRefresh = (callback: (token: string) => void) => {
   refreshSubscribers.push(callback);
 };
@@ -85,6 +114,33 @@ const createApiClient = (): AxiosInstance => {
   // Request Interceptor
   client.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
+      // Exclure les endpoints publics de la vérification d'authentification
+      const publicEndpoints = [
+        API_ENDPOINTS.auth.login,
+        API_ENDPOINTS.auth.register,
+        API_ENDPOINTS.auth.forgotPassword,
+        API_ENDPOINTS.auth.resetPassword,
+      ];
+      
+      const isPublicEndpoint = publicEndpoints.some(endpoint => 
+        config.url?.includes(endpoint)
+      );
+      
+      // Vérifier l'authentification pour les endpoints protégés
+      if (!isPublicEndpoint) {
+        const isAuthenticated = validateAuthentication();
+        
+        if (!isAuthenticated) {
+          // Annuler la requête et déconnecter l'utilisateur
+          clearAuthAndRedirect();
+          return Promise.reject({
+            message: 'Session expirée ou invalide',
+            code: 'AUTH_REQUIRED',
+            status: 401,
+          });
+        }
+      }
+      
       const token = storage.get(STORAGE_KEYS.AUTH_TOKEN);
       
       if (token && config.headers) {
@@ -215,12 +271,18 @@ const createApiClient = (): AxiosInstance => {
 // AUTH HELPERS
 // ============================================
 const clearAuthAndRedirect = () => {
+  // Nettoyer toutes les données d'authentification
   storage.remove(STORAGE_KEYS.AUTH_TOKEN);
   storage.remove(STORAGE_KEYS.REFRESH_TOKEN);
   storage.remove(STORAGE_KEYS.USER);
   storage.remove('token_expiration');
 
   if (typeof window !== 'undefined') {
+    // Dispatch un événement personnalisé pour notifier l'application
+    window.dispatchEvent(new CustomEvent('auth:logout', { 
+      detail: { reason: 'session_expired' } 
+    }));
+    
     // Rediriger vers la page de login avec un message
     window.location.href = '/login?session=expired';
   }

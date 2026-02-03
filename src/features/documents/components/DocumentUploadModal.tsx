@@ -101,6 +101,7 @@ export interface DocumentUploadModalProps {
   mode?: 'upload' | 'quick-share';
   availableUsers?: Array<{ id: string; email: string; name: string; avatar?: string }>;
   isLoadingUsers?: boolean;
+  uploadFiles?: File[];
 }
 
 // ============================================
@@ -164,11 +165,19 @@ export function DocumentUploadModal({
   uploadProgress = 0,
   isLoadingUsers = false,
   mode = 'upload', // 'upload' | 'quick-share'
+  uploadFiles,
 }: DocumentUploadModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form state
   const [files, setFiles] = useState<File[]>([]);
+
+  // Synchronize files state with uploadFiles prop
+  useEffect(() => {
+    if (uploadFiles) {
+      setFiles(uploadFiles);
+    }
+  }, [uploadFiles]);
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -331,6 +340,7 @@ export function DocumentUploadModal({
       setFiles(Array.from(e.dataTransfer.files));
     }
   };
+
 
   // Filter out already selected users and document owner from available users
   const storedUser = authService.getStoredUser();

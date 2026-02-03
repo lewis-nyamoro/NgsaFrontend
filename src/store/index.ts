@@ -4,6 +4,8 @@ import tenantReducer from './slices/tenantSlice';
 import notificationsReducer from './slices/notificationsSlice';
 import uiReducer from './slices/uiSlice';
 import uploadBatchesReducer from './slices/uploadBatchesSlice';
+import documentsReducer from './slices/documentsSlice';
+import foldersReducer from './slices/foldersSlice';
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +14,8 @@ export const store = configureStore({
     notifications: notificationsReducer,
     ui: uiReducer,
     uploadBatches: uploadBatchesReducer,
+    documents: documentsReducer,
+    folders: foldersReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
