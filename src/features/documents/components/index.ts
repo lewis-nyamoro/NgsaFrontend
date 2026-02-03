@@ -11,29 +11,7 @@ export { DocumentGridView } from './DocumentGridView';
 // DataGrid (nouveau composant avec filtres MUI intégrés)
 export { DocumentsDataGrid } from './DocumentsDataGrid';
 export type { DocumentsDataGridProps } from './DocumentsDataGrid';
-
-// Badge pour nouveaux documents
-export { NewDocumentsBadge } from './NewDocumentsBadge';
-export type { NewDocumentsBadgeProps } from './NewDocumentsBadge';
-
-// Exemple d'utilisation des tabs avec badges
-export { DocumentsTabsExample } from './DocumentsTabsExample';
-
-// Page complète avec tabs et fonctionnalités avancées
-export { DocumentsPageWithTabs } from './DocumentsPageWithTabs';
-
-// Menu d'actions pour documents
-export { DocumentActionsMenu, DocumentActionsButton } from './DocumentActionsMenu';
-export type { DocumentActionsMenuProps, DocumentActionsButtonProps } from './DocumentActionsMenu';
-
-// Badges et indicateurs visuels
-export { DocumentBadges, getDocumentBadges } from './DocumentBadges';
-export type { DocumentBadgesProps, DocumentBadgeConfig } from './DocumentBadges';
-
-// Filtres avancés
-export { DocumentFilters } from './DocumentFilters';
-export type { DocumentFiltersProps, DocumentFiltersState } from './DocumentFilters';
-
+        
 // Modals
 export { DocumentViewModal } from './DocumentViewModal';
 export type { DocumentViewModalProps } from './DocumentViewModal';
@@ -79,8 +57,4 @@ export { DocumentsToolbar } from './DocumentsToolbar';
 export { DocumentsStats } from './DocumentsStats';
 export type { StatItem } from './DocumentsStats';
 
-// Content Section
-export { DocumentsContentSection } from './DocumentsContentSection';
 
-// Modals Container (Note: Nécessite ajustements des props des modales existantes)
-// export { DocumentsModalsContainer } from './DocumentsModalsContainer';

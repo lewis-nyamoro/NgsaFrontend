@@ -162,10 +162,8 @@ export const useFolders = (options: UseFoldersOptions = {}): UseFoldersReturn =>
 
   // Ajouter un document à un dossier
   const addDocumentToFolder = useCallback(async (documentId: string, folderId: string): Promise<void> => {
-    console.log('[useFolders] addDocumentToFolder called:', { documentId, folderId });
     try {
       const result = await dispatch(addDocToFolderAction({ documentId, folderId })).unwrap();
-      console.log('[useFolders] addDocumentToFolder success:', result);
       
       // Invalider le cache et recharger les documents
       dispatch(invalidateFolderDocumentsCache(folderId));

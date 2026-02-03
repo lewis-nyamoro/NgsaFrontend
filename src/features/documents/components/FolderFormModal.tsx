@@ -99,7 +99,6 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
   const handleSubmit = async () => {
     setIsLoading(true);
     if (!validate()) return;
-console.log("isloading", isLoading)
     try {
       const submitData: CreateFolderRequest | UpdateFolderRequest = {
         name: formData.name.trim(),
