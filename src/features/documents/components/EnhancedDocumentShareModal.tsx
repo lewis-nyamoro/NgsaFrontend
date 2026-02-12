@@ -62,6 +62,7 @@ import {
   getAvailableTeams,
   getAvailableUsers,
 } from '@/services/documentShareService';
+import { useAppSelector } from '@/store/hooks';
 
 interface EnhancedDocumentShareModalProps {
   open: boolean;
@@ -130,6 +131,15 @@ export function EnhancedDocumentShareModal({
   const [hasExpiration, setHasExpiration] = useState(false);
   const [expirationDays, setExpirationDays] = useState(7);
 
+  // États pour la recherche asynchrone
+  const [searchingUsers, setSearchingUsers] = useState(false);
+  const [searchingTeams, setSearchingTeams] = useState(false);
+  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
+  const [filteredTeams, setFilteredTeams] = useState<Team[]>([]);
+
+  // current user connected
+  const currentUser = useAppSelector((state) => state.auth.user)
+
   useEffect(() => {
     if (open) {
       loadData();
@@ -144,8 +154,9 @@ export function EnhancedDocumentShareModal({
         getAvailableTeams({ companyId, token }),
         getAvailableUsers({ companyId, token }),
       ]);
+      console.log("usser data ", usersData)
       setTeams(teamsResponse.content);
-      setUsers(usersData);
+      setUsers(usersData.filter((user) => user?.nom != currentUser?.nom && user?.email != currentUser?.email));
     } catch (err) {
       setError('Erreur lors du chargement des données');
       console.error(err);
@@ -153,6 +164,60 @@ export function EnhancedDocumentShareModal({
       setLoading(false);
     }
   };
+
+  console.log('available users ', users)
+
+  // Fonction de recherche asynchrone pour les utilisateurs
+  const searchUsers = async (query: string) => {
+    if (!query.trim()) {
+      setFilteredUsers(users);
+      return;
+    }
+
+    setSearchingUsers(true);
+    try {
+      // Filtrer localement avec une petite simulation de recherche
+      const filtered = users.filter(user =>
+        user.nom.toLowerCase().includes(query.toLowerCase()) ||
+        user.email.toLowerCase().includes(query.toLowerCase())
+      );
+      setFilteredUsers(filtered);
+    } catch (error) {
+      console.error('Erreur recherche utilisateurs:', error);
+      setFilteredUsers(users);
+    } finally {
+      setSearchingUsers(false);
+    }
+  };
+
+  // Fonction de recherche asynchrone pour les équipes
+  const searchTeams = async (query: string) => {
+    if (!query.trim()) {
+      setFilteredTeams(teams);
+      return;
+    }
+
+    setSearchingTeams(true);
+    try {
+      // Filtrer localement avec une petite simulation de recherche
+      const filtered = teams.filter(team =>
+        team.name.toLowerCase().includes(query.toLowerCase()) ||
+        team.companyName?.toLowerCase().includes(query.toLowerCase())
+      );
+      setFilteredTeams(filtered);
+    } catch (error) {
+      console.error('Erreur recherche équipes:', error);
+      setFilteredTeams(teams);
+    } finally {
+      setSearchingTeams(false);
+    }
+  };
+
+  // Effet pour initialiser les listes filtrées
+  useEffect(() => {
+    setFilteredUsers(users);
+    setFilteredTeams(teams);
+  }, [users, teams]);
 
   const handleShareWithTeams = async () => {
     if (selectedTeams.length === 0) return;
@@ -184,8 +249,13 @@ export function EnhancedDocumentShareModal({
         setSelectedPermission('VIEW');
         onShareSuccess?.();
       }
-    } catch (err) {
-      setError('Erreur lors du partage avec les équipes');
+    } catch (err: any) {
+      // Vérifier si c'est une erreur 403
+      if (err?.response?.status === 403 || err?.status === 403) {
+        setError('Vous n\'avez pas les droits pour partager ce fichier');
+      } else {
+        setError('Erreur lors du partage avec les équipes');
+      }
       console.error(err);
     } finally {
       setSharing(false);
@@ -198,19 +268,22 @@ export function EnhancedDocumentShareModal({
     setSharing(true);
     setError(null);
     setSuccess(null);
+    console.log("selected user ", selectedUsers)
 
     try {
       const results = await Promise.all(
         selectedUsers.map(user => 
-          shareDocumentWithUser(document.id, user.idUser.toString(), { companyId, token })
+          shareDocumentWithUser(document.id, user.id.toString(), { companyId, token })
         )
       );
+
+      console.log("share documents  results ",results );
       
       const successCount = results.filter(r => r.success).length;
       if (successCount > 0) {
         setSuccess(`Document partagé avec ${successCount} utilisateur${successCount > 1 ? 's' : ''}`);
         const newShares = selectedUsers.map(user => ({
-          id: user.idUser.toString(),
+          id: user.id.toString(),
           name: user.nom,
           type: 'user' as const,
           email: user.email,
@@ -221,8 +294,15 @@ export function EnhancedDocumentShareModal({
         setSelectedPermission('VIEW');
         onShareSuccess?.();
       }
-    } catch (err) {
-      setError('Erreur lors du partage avec les utilisateurs');
+    } catch (err: any) {
+      console.log("erreur get ", err)
+      
+      // Vérifier si c'est une erreur 403
+      if (err?.response?.status === 403 || err?.status === 403) {
+        setError('Vous n\'avez pas les droits pour partager ce fichier');
+      } else {
+        setError('Erreur lors du partage avec les utilisateurs');
+      }
       console.error(err);
     } finally {
       setSharing(false);
@@ -242,8 +322,13 @@ export function EnhancedDocumentShareModal({
       setSharedWith(sharedWith.filter(s => s.id !== target.id));
       setSuccess(`Partage retiré avec succès`);
       onShareSuccess?.();
-    } catch (err) {
-      setError('Erreur lors de la suppression du partage');
+    } catch (err: any) {
+      // Vérifier si c'est une erreur 403
+      if (err?.response?.status === 403 || err?.status === 403) {
+        setError('Vous n\'avez pas les droits pour modifier les partages de ce fichier');
+      } else {
+        setError('Erreur lors de la suppression du partage');
+      }
       console.error(err);
     } finally {
       setSharing(false);
@@ -270,8 +355,13 @@ export function EnhancedDocumentShareModal({
         setShareLink(result.shareLink);
         setSuccess('Lien de partage créé avec succès');
       }
-    } catch (err) {
-      setError('Erreur lors de la création du lien');
+    } catch (err: any) {
+      // Vérifier si c'est une erreur 403
+      if (err?.response?.status === 403 || err?.status === 403) {
+        setError('Vous n\'avez pas les droits pour partager ce fichier');
+      } else {
+        setError('Erreur lors de la création du lien');
+      }
       console.error(err);
     } finally {
       setIsGeneratingLink(false);
@@ -284,14 +374,7 @@ export function EnhancedDocumentShareModal({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const filteredTeams = teams.filter(team =>
-    team.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const filteredUsers = users.filter(user =>
-    user.nom.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Les fonctions de filtrage sont maintenant gérées par searchUsers et searchTeams
 
   const getAvatarColor = (type: string) => {
     switch (type) {
@@ -330,18 +413,7 @@ export function EnhancedDocumentShareModal({
 
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Barre de recherche */}
-        <TextField
-          placeholder={activeTab === 0 ? 'Rechercher une équipe...' : 'Rechercher un utilisateur...'}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          fullWidth
-          size="small"
-          disabled={sharing}
-          InputProps={{
-            startAdornment: <Search sx={{ mr: 1, color: 'action.active' }} />,
-          }}
-        />
+    
 
         {/* Formulaire de partage - Équipes */}
         {activeTab === 0 && (
@@ -351,21 +423,41 @@ export function EnhancedDocumentShareModal({
               options={filteredTeams}
               getOptionLabel={(option) => option.name}
               value={selectedTeams}
-              onChange={(_, newValue) => setSelectedTeams(newValue)}
+              onChange={(_, newValue) => {
+  // Dédupliquer les équipes par ID pour éviter les clés dupliquées
+  const uniqueTeams = newValue.filter((team, index, arr) => 
+    arr.findIndex(t => t.id === team.id) === index
+  );
+  setSelectedTeams(uniqueTeams);
+}}
+              onInputChange={(_, value) => {
+                setSearchQuery(value);
+                searchTeams(value);
+              }}
               disabled={sharing}
+              loading={searchingTeams}
               renderInput={(params) => (
                 <TextField
                   {...params}
                   label="Sélectionner des équipes"
                   placeholder="Choisir des équipes..."
                   disabled={sharing}
+                  InputProps={{
+                    ...params.InputProps,
+                    endAdornment: (
+                      <>
+                        {searchingTeams ? <CircularProgress color="inherit" size={20} /> : null}
+                        {params.InputProps.endAdornment}
+                      </>
+                    ),
+                  }}
                 />
               )}
               renderTags={(value, getTagProps) =>
                 value.map((option, index) => (
                   <Chip
                     {...getTagProps({ index })}
-                    key={option.id}
+                    key={`${option.id}-${index}`}
                     label={option.name}
                     size="small"
                     avatar={<Avatar sx={{ bgcolor: '#099F69' }}><Groups sx={{ fontSize: 14 }} /></Avatar>}
@@ -376,7 +468,7 @@ export function EnhancedDocumentShareModal({
               renderOption={(props, option) => {
                 const { key, ...otherProps } = props;
                 return (
-                  <li key={option.id} {...otherProps}>
+                  <li key={key} {...otherProps}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
                       <Avatar sx={{ bgcolor: alpha('#099F69', 0.1), color: '#099F69' }}>
                         <Groups />
@@ -465,21 +557,41 @@ export function EnhancedDocumentShareModal({
               options={filteredUsers}
               getOptionLabel={(option) => `${option.nom} (${option.email})`}
               value={selectedUsers}
-              onChange={(_, newValue) => setSelectedUsers(newValue)}
+              onChange={(_, newValue) => {
+  // Dédupliquer les utilisateurs par ID pour éviter les clés dupliquées
+  const uniqueUsers = newValue.filter((user, index, arr) => 
+    arr.findIndex(u => u.id === user.id) === index
+  );
+  setSelectedUsers(uniqueUsers);
+}}
+              onInputChange={(_, value) => {
+                setSearchQuery(value);
+                searchUsers(value);
+              }}
               disabled={sharing}
+              loading={searchingUsers}
               renderInput={(params) => (
                 <TextField
                   {...params}
                   label="Sélectionner des utilisateurs"
                   placeholder="Choisir des utilisateurs..."
                   disabled={sharing}
+                  InputProps={{
+                    ...params.InputProps,
+                    endAdornment: (
+                      <>
+                        {searchingUsers ? <CircularProgress color="inherit" size={20} /> : null}
+                        {params.InputProps.endAdornment}
+                      </>
+                    ),
+                  }}
                 />
               )}
               renderTags={(value, getTagProps) =>
                 value.map((option, index) => (
                   <Chip
                     {...getTagProps({ index })}
-                    key={option.idUser}
+                    key={`${option.id}-${index}`}
                     label={option.nom}
                     size="small"
                     avatar={<Avatar sx={{ bgcolor: '#3385F0' }}>{option.nom.charAt(0).toUpperCase()}</Avatar>}
@@ -490,7 +602,7 @@ export function EnhancedDocumentShareModal({
               renderOption={(props, option) => {
                 const { key, ...otherProps } = props;
                 return (
-                  <li key={option.idUser} {...otherProps}>
+                  <li key={key} {...otherProps}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
                       <Avatar sx={{ bgcolor: alpha('#3385F0', 0.1), color: '#3385F0' }}>
                         {option.nom.charAt(0).toUpperCase()}

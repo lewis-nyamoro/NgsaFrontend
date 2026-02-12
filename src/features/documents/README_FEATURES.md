@@ -140,10 +140,20 @@ Badges pour indiquer le statut et les caractéristiques des documents.
 
 ```tsx
 import { DocumentBadges, getDocumentBadges } from '@/features/documents/components';
-import { useNewDocuments } from '@/features/documents/hooks';
+import { useNotifications } from '@/lib/notifications/NotificationContext';
 
 function DocumentCard({ document }) {
-  const { isDocumentNew } = useNewDocuments(userId);
+  const { notifications, markAsRead } = useNotifications();
+  
+  // Vérifier si un document est nouveau (non lu) via les notifications
+  const isDocumentNew = (docId: string): boolean => {
+    return notifications.some(notif => 
+      notif.category === 'document_share' && 
+      !notif.read && 
+      notif.data?.documentId === docId
+    );
+  };
+  
   const badges = getDocumentBadges(document);
 
   return (
@@ -397,11 +407,11 @@ Les fonctionnalités suivantes nécessitent des endpoints backend:
 
 ### Badges de nouveaux documents
 
-Les badges utilisent le système `useNewDocuments` qui:
-- Écoute les notifications SSE
-- Détecte le type de partage (direct/team/external)
-- Persiste dans localStorage
-- Marque comme "vu" automatiquement
+Les badges utilisent directement le système de notifications qui:
+- Écoute les notifications SSE de type `document_share`
+- Détecte le type de partage (direct/team/external) via les métadonnées
+- Marque comme "lu" automatiquement lors de la consultation
+- Synchronise l'état avec le backend
 
 ---
 
@@ -446,5 +456,5 @@ const BADGE_COLORS = {
 ## 📚 Ressources
 
 - [Documentation MUI DataGrid](https://mui.com/x/react-data-grid/)
-- [Documentation useNewDocuments](./README_NEW_DOCUMENTS.md)
 - [Types TypeScript](./types.ts)
+- [Système de notifications](../../lib/notifications/README.md)

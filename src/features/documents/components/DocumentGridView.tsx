@@ -3,7 +3,7 @@
  * Design professionnel inspiré de Google Drive
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Card,
@@ -33,6 +33,7 @@ import {
   Visibility as ViewIcon,
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useDocuments } from '../hooks/useDocuments';
 
 interface Document {
   id: string;
@@ -43,7 +44,17 @@ interface Document {
   category?: string;
   createdAt: string;
   isFavorite?: boolean;
+  isNew?: boolean;
+  isRead?: boolean;
   [key: string]: any;
+}
+
+/**
+ * Détermine si un document doit être affiché comme "nouveau"
+ * Utilise les propriétés isNew et isRead retournées par l'API
+ */
+function isNewDocument(doc: Document): boolean {
+  return doc.isNew === true && doc.isRead === false;
 }
 
 interface DocumentGridViewProps {
@@ -71,6 +82,66 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
   const [starredItems, setStarredItems] = useState<Set<string>>(new Set());
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
+
+  // Mutations pour la mise à jour optimiste
+  const { markAsSeen, markDocumentAsRead } = useDocuments({});
+
+  // État local pour les documents avec mise à jour optimiste
+  const [optimizedDocuments, setOptimizedDocuments] = useState<Document[]>(documents);
+
+  // Synchroniser avec les props documents
+  useEffect(() => {
+    setOptimizedDocuments(documents);
+  }, [documents]);
+
+  // Mise à jour optimiste locale d'un document
+  const updateDocumentOptimistic = (docId: string, updates: Partial<Document>) => {
+    setOptimizedDocuments(prevDocs => 
+      prevDocs.map(doc => 
+        doc.id === docId ? { ...doc, ...updates } : doc
+      )
+    );
+  };
+
+  // Fonction de gestion du clic avec mise à jour optimiste
+  const handleDocumentClickWithOptimisticUpdate = async (doc: Document) => {
+    // Appeler le callback original
+    if (onDocumentClick) {
+      onDocumentClick(doc);
+    }
+    if (onDocumentView) {
+      onDocumentView(doc);
+    }
+
+    // Mise à jour optimiste immédiate
+    if (doc.isNew) {
+      updateDocumentOptimistic(doc.id, { isNew: false });
+      
+      // Appeler la mutation en arrière-plan
+      try {
+        await markAsSeen(doc.id);
+        console.log("✅ DocumentGridView: Document marqué comme vu (optimiste + API)", doc);
+      } catch (error) {
+        console.error("❌ DocumentGridView: Erreur markAsSeen, rollback:", error);
+        // Rollback en cas d'erreur
+        updateDocumentOptimistic(doc.id, { isNew: true });
+      }
+    }
+
+    if (!doc.isRead) {
+      updateDocumentOptimistic(doc.id, { isRead: true });
+      
+      // Appeler la mutation en arrière-plan
+      try {
+        await markDocumentAsRead(doc.id);
+        console.log("✅ DocumentGridView: Document marqué comme lu (optimiste + API)", doc);
+      } catch (error) {
+        console.error("❌ DocumentGridView: Erreur markDocumentAsRead, rollback:", error);
+        // Rollback en cas d'erreur
+        updateDocumentOptimistic(doc.id, { isRead: false });
+      }
+    }
+  };
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, document: Document) => {
     event.stopPropagation();
@@ -186,7 +257,7 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
         }}
       >
         <AnimatePresence>
-          {documents.map((doc) => {
+          {optimizedDocuments.map((doc) => {
             const isHovered = hoveredId === doc.id;
             const isStarred = starredItems.has(doc.id) || doc.isFavorite;
 
@@ -207,6 +278,12 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
                     borderRadius: 2,
                     border: '1px solid',
                     borderColor: isHovered ? 'primary.main' : 'divider',
+                    bgcolor: isNewDocument(doc)
+                      ? 'rgba(51, 133, 240, 0.08)'
+                      : 'background.paper',
+                    borderLeft: isNewDocument(doc)
+                      ? '4px solid #3385F0'
+                      : '1px solid',
                     transition: 'all 0.2s ease-in-out',
                     '&:hover': {
                       boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
@@ -216,7 +293,7 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
                   }}
                 >
                   <Box
-                    onClick={() => onDocumentClick?.(doc)}
+                    onClick={() => handleDocumentClickWithOptimisticUpdate(doc)}
                     sx={{
                       p: 2.5,
                       display: 'flex',
@@ -233,18 +310,34 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
                         mb: 2,
                       }}
                     >
-                      <Box
-                        sx={{
-                          width: 56,
-                          height: 56,
-                          borderRadius: 2,
-                          bgcolor: alpha('#2196F3', 0.1),
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        {getFileIcon(doc.mimieType || doc.mimeType)}
+                      <Box sx={{ position: 'relative' }}>
+                        {isNewDocument(doc) && (
+                          <Box
+                            sx={{
+                              position: 'absolute',
+                              top: -8,
+                              right: -8,
+                              width: 8,
+                              height: 8,
+                              borderRadius: '50%',
+                              bgcolor: '#099F69',
+                              zIndex: 1,
+                            }}
+                          />
+                        )}
+                        <Box
+                          sx={{
+                            width: 56,
+                            height: 56,
+                            borderRadius: 2,
+                            bgcolor: alpha('#2196F3', 0.1),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {getFileIcon(doc.mimieType || doc.mimeType)}
+                        </Box>
                       </Box>
 
                       <Box
@@ -290,8 +383,8 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
                       <Typography
                         variant="subtitle1"
                         sx={{
-                          fontWeight: 600,
-                          color: 'text.primary',
+                          fontWeight: isNewDocument(doc) ? 700 : 600,
+                          color: isNewDocument(doc) ? 'primary.main' : 'text.primary',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           display: '-webkit-box',

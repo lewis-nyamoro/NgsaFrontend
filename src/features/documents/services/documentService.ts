@@ -3,7 +3,7 @@
  * Handles all document-related API calls
  */
 
-import { api } from '@/core/api';
+import { api } from '@/core/api/client';
 import { API_ENDPOINTS } from '@/core/api/endpoints';
 import {
   Document,
@@ -309,9 +309,10 @@ export const documentService = {
    * Get documents shared with the current user
    * @returns SharedDocumentsResponse with list of shared documents
    */
-  async getSharedDocuments(): Promise<SharedDocumentsResponse> {
+  async getSharedDocuments(params?: { page?: number; size?: number }): Promise<SharedDocumentsResponse> {
     const response = await api.get<SharedDocumentsResponse>(
-      API_ENDPOINTS.documents.shared
+      API_ENDPOINTS.documents.shared,
+      { params },
     );
     return response.data;
   },
@@ -327,6 +328,24 @@ export const documentService = {
     );
     return response.data;
   },
+
+  /**
+   * Mark as seen document
+   * @param id - Document ID to mark as seen
+  */
+  async markAsSeen(id: string): Promise<boolean> {
+    await api.patch<boolean>(API_ENDPOINTS.documents.markAsSeen(id));
+    return true;
+  },
+
+  /**
+   * Mark as read document
+   * @param id - Document ID to mark as read 
+  */
+  async markAsRead(id: string): Promise<boolean> {
+    await api.patch<boolean>(API_ENDPOINTS.documents.markAsRead(id));
+    return true;
+  }
 };
 
 export default documentService;

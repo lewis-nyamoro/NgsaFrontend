@@ -3,31 +3,81 @@
  * Types pour la gestion des documents (GED)
  */
 
-import { z } from 'zod';
-import { AuthUser } from '../auth/types';
+import { z } from "zod";
+import { AuthUser } from "../auth/types";
 
 // ============================================
 // DOCUMENT TYPES
 // ============================================
 
-export interface DocumentPermission {
+/**
+ * @fileoverview Document Types
+ * Types pour la gestion des documents et partages
+ */
+
+export interface Role {
   id: string;
-  userId: number;
-  userName: string;
-  userEmail: string;
-  permissionLevel: 'VIEW' | 'EDIT' | 'ADMIN';
-  grantedAt: string;
+  name: string;
+  niveau: number;
+}
+
+export interface User {
+  id: number;
+  login: string;
+  email: string;
+  nom: string;
+  telephone: string;
+  status: string;
+}
+
+export interface Tenant {
+  id: string;
+  name: string;
+  configuration: string;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  legalStructure: string;
+  registrationNumber: string;
+  fiscalNumber: string;
+  address: string;
+  contactInfo: string;
+  capital: number;
+  status: string;
+  configuration: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  planType: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  description?: string;
 }
 
 export interface Document {
   id: string;
   type: string;
-  minRole: DocumentRoles;
+  minRole: Role;
   category: string;
   deadLine: string;
-  createdBy: Partial<AuthUser>;
-  tenant: DocumentTenant;
-  company: DocumentCompany;
+  createdAt: string;
+  updatedAt: string;
+  isRoutine: boolean;
+  isActive: boolean;
+  createdBy: User;
+  tenant: Tenant;
+  company: Company;
   fileType: string;
   fileName: string;
   fileSize: number;
@@ -35,55 +85,131 @@ export interface Document {
   filePath: string;
   storedFileName: string;
   mimeType: string;
+  plan: Plan;
+  department: Department | null;
+  message: string | null;
+  errorMessage: string | null;
+  success: boolean;
   sourceType: string;
-  momentFort: boolean;
-  deadLineAsDate: string;
+  summary: string;
+  pertinence: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  uploadBatchId: string;
+  aiProcessingStatus: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
   deadLineValid: boolean;
-  createdAt: string;
-  updatedAt: string;
+  momentFort: boolean;
+  deadLineAsDate: number; // Format timestamp
+  // Propriétés supplémentaires pour le statut de lecture
   folderId?: string;
   tags?: string[];
   isFavorite?: boolean;
   isShared?: boolean;
-  permissions?: DocumentPermission[];
-  summary?: string 
+  isNew?: boolean;
+  isRead?: boolean;
+  permissions?: SharePermission[];
+  deadLineAsString?: string; // Format date string alternative
+}
+
+export interface TeamShareResponse {
+  documents: Document[];
+  totalDocuments: number;
+  success: boolean;
+  teamId: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  projectId: string;
+  projectName: string;
+  leaderId: number;
+  leaderName: string;
+  departmentId: string;
+  departmentName: string;
+  memberCount: number;
+  companyId: string;
+  companyName: string;
+  members?: User[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TeamsResponse {
+  content: Team[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+  hasNext: boolean;
+  hasPrevious: boolean;
+  totalSize: number | null;
+}
+
+export interface SharePermission {
+  canView: boolean;
+  canDownload: boolean;
+  canEdit: boolean;
+  canShare: boolean;
+  expiresAt?: string;
+}
+
+export interface DocumentShare {
+  id: string;
+  documentId: string;
+  sharedWith: "user" | "team" | "department";
+  targetId: string;
+  targetName: string;
+  permission: SharePermission;
+  sharedBy: User;
+  sharedAt: string;
+  expiresAt?: string;
+  isActive: boolean;
+}
+
+export interface DocumentPermission {
+  id: string;
+  userId: number;
+  userName: string;
+  userEmail: string;
+  permissionLevel: "VIEW" | "EDIT" | "ADMIN";
+  grantedAt: string;
 }
 
 export interface DocumentRoles {
-    id: string;
-    name: string;
-    niveau: number;
+  id: string;
+  name: string;
+  niveau: number;
 }
 
 export interface DocumentCreator {
-    idUser: string;
-    nom: string;
-    login: string;
-    email: string;
-    telephone?: string;
-    status: string;
-
+  idUser: string;
+  nom: string;
+  login: string;
+  email: string;
+  telephone?: string;
+  status: string;
 }
 
 export interface DocumentTenant {
-    id: string;
-    name: string;
-    configuration: string;
+  id: string;
+  name: string;
+  configuration: string;
 }
 
 export interface DocumentCompany {
-    id: string;
-    name: string;
-    legalStructure: string;
-    registrationNumber: string;
-    fiscalNumber: string;
-    address: string;
-    contactInfo: string;
-    capital: string;
-    status: string;
-    configuration: string;
-    createdAt: string;
-    updatedAt: string;
+  id: string;
+  name: string;
+  legalStructure: string;
+  registrationNumber: string;
+  fiscalNumber: string;
+  address: string;
+  contactInfo: string;
+  capital: string;
+  status: string;
+  configuration: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ============================================
@@ -91,17 +217,19 @@ export interface DocumentCompany {
 // ============================================
 
 // L'API peut renvoyer soit un tableau directement, soit un objet avec data
-export type DocumentsResponse = Document[] | {
-  content: Document[];
-  page?: number;
-  size?: number;
-  totalElements?: number;
-  totalPages?: number;
-  first?: boolean;
-  last?: boolean;
-  hasNext?: boolean;
-  hasPrevious?: boolean;
-};
+export type DocumentsResponse =
+  | Document[]
+  | {
+      content: Document[];
+      page?: number;
+      size?: number;
+      totalElements?: number;
+      totalPages?: number;
+      first?: boolean;
+      last?: boolean;
+      hasNext?: boolean;
+      hasPrevious?: boolean;
+    };
 
 // ============================================
 // QUERY PARAMS
@@ -111,20 +239,20 @@ export interface DocumentsQueryParams {
   // Pagination
   page?: number;
   size?: number;
-  
+
   // Sorting
-  sortBy?: 'fileName' | 'createdAt' | 'fileSize' | 'updatedAt';
-  sortDirection?: 'ASC' | 'DESC';
-  
+  sortBy?: "fileName" | "createdAt" | "fileSize" | "updatedAt";
+  sortDirection?: "ASC" | "DESC";
+
   // Filters - Matching backend API
-  fileName?: string;           // Recherche par nom de fichier
-  categories?: string[];       // Catégories (choix multiple)
-  extensions?: string[];       // Extensions de fichier (choix multiple)
-  year?: number;               // Année de publication
-  authorId?: string;           // ID de l'auteur (personne qui a publié)
-  companyId?: string;          // ID de l'entreprise concernée
-  roadmapIds?: string[];       // IDs des feuilles de route (choix multiple)
-  tags?: string[];             // Tags (choix multiple)
+  fileName?: string; // Recherche par nom de fichier
+  categories?: string[]; // Catégories (choix multiple)
+  extensions?: string[]; // Extensions de fichier (choix multiple)
+  year?: number; // Année de publication
+  authorId?: string; // ID de l'auteur (personne qui a publié)
+  companyId?: string; // ID de l'entreprise concernée
+  roadmapIds?: string[]; // IDs des feuilles de route (choix multiple)
+  tags?: string[]; // Tags (choix multiple)
 }
 
 // Métadonnées de pagination
@@ -156,18 +284,18 @@ export const UploadDocumentSchema = z.object({
 
 export type UploadDocumentRequest = z.infer<typeof UploadDocumentSchema>;
 
-
 // ============================================
 // QUICK SHARE DOCUMENT
 // ============================================
-
 
 export const QuickShareDocumentSchema = z.object({
   files: z.array(z.instanceof(File)),
   recipients: z.array(z.number()),
 });
 
-export type QuickShareDocumentRequest = z.infer<typeof QuickShareDocumentSchema>;
+export type QuickShareDocumentRequest = z.infer<
+  typeof QuickShareDocumentSchema
+>;
 
 // ============================================
 // UPDATE DOCUMENT
@@ -295,7 +423,6 @@ export interface UploadDocumentResponse {
   };
 }
 
-
 // Response from quick share endpoint (matches API response)
 export interface QuickShareDocumentResponse {
   createdCount: number;
@@ -320,12 +447,20 @@ export interface ShareLinkResponse {
 }
 
 // Share with users
-export type SharePermission = 'VIEW' | 'EDIT' | 'ADMIN';
+export type DocumentPermissionLevel = "VIEW" | "EDIT" | "ADMIN";
+
+export interface DocumentPermission {
+  userId: number;
+  userName: string;
+  userEmail: string;
+  permissionLevel: DocumentPermissionLevel;
+  grantedAt: string;
+}
 
 export interface ShareWithUsersRequest {
   documentId: string;
   userIds: number[];
-  permissionLevel: SharePermission;
+  permissionLevel: DocumentPermissionLevel;
   message?: string;
 }
 
@@ -339,10 +474,15 @@ export interface ShareWithUsersResponse {
 
 // Shared documents response
 export interface SharedDocumentsResponse {
-  success: boolean;
-  documents: Document[];
   count: number;
+  documents: Document[];
   message: string;
+  page: number;
+  size: number;
+  success: boolean;
+  total: number;
+  totalPages: number;
+  unreadCountUserDocument: number;
   userId: string;
 }
 
@@ -370,20 +510,20 @@ export interface DeletePermissionResponse {
 // ============================================
 
 export const getFileIcon = (type: string): string => {
-  if (type.includes('pdf')) return '📄';
-  if (type.includes('image')) return '🖼️';
-  if (type.includes('video')) return '🎥';
-  if (type.includes('word') || type.includes('document')) return '📝';
-  if (type.includes('excel') || type.includes('sheet')) return '📊';
-  if (type.includes('powerpoint') || type.includes('presentation')) return '📽️';
-  if (type.includes('zip') || type.includes('rar')) return '📦';
-  return '📎';
+  if (type.includes("pdf")) return "📄";
+  if (type.includes("image")) return "🖼️";
+  if (type.includes("video")) return "🎥";
+  if (type.includes("word") || type.includes("document")) return "📝";
+  if (type.includes("excel") || type.includes("sheet")) return "📊";
+  if (type.includes("powerpoint") || type.includes("presentation")) return "📽️";
+  if (type.includes("zip") || type.includes("rar")) return "📦";
+  return "📎";
 };
 
 export const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return '0 B';
+  if (bytes === 0) return "0 B";
   const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 };

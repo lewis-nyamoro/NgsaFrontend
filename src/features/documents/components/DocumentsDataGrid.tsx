@@ -38,7 +38,8 @@ import {
 } from '@mui/icons-material';
 import { GenericDataGrid, RowAction } from '@/components/common/tables/GenericDataGrid';
 import { Document, formatFileSize, PaginationMeta } from '../types';
-import { useNewDocuments } from '../hooks/useNewDocuments';
+import { useNotifications } from '@/lib/notifications/NotificationContext';
+import { GridRowParams } from '@mui/x-data-grid';
 
 // ============================================
 // TYPES
@@ -128,14 +129,35 @@ export function DocumentsDataGrid({
   onMenuOpen,
 }: DocumentsDataGridProps) {
   
-  // Hook pour gérer les nouveaux documents
-  const { isDocumentNew, markCurrentViewAsSeen } = useNewDocuments(currentUserId);
+  // Système de notifications pour marquer les documents comme lus
+  const { notifications, markAsRead } = useNotifications();
+  
+  // Extraire le nom du document depuis le message de notification
+  const extractDocumentName = (message: string): string | null => {
+    const match = message.match(/Le document "([^"]+)" a été partagé/);
+    return match ? match[1] : null;
+  };
+  
+  // Marquer les documents visibles comme lus lors du changement de page
+  const markCurrentViewAsSeen = useCallback((visibleDocs: Document[]) => {
+    visibleDocs.forEach(doc => {
+      const relatedNotifications = notifications.filter(notif => {
+        if (notif.category !== 'document' || notif.read) return false;
+        
+        const docNameInNotif = extractDocumentName(notif.message);
+        return docNameInNotif === doc.fileName;
+      });
+      
+      relatedNotifications.forEach(notif => {
+        markAsRead(notif.id);
+      });
+    });
+  }, [notifications, markAsRead]);
   
   // Marquer les documents visibles comme vus lors du changement de page
   useEffect(() => {
     if (documents.length > 0) {
-      const visibleDocIds = documents.map(doc => doc.id);
-      markCurrentViewAsSeen(visibleDocIds);
+      markCurrentViewAsSeen(documents);
     }
   }, [pagination?.page, documents, markCurrentViewAsSeen]);
   
@@ -148,6 +170,24 @@ export function DocumentsDataGrid({
     },
     [onSelectionChange]
   );
+
+  // Marquer un document comme lu lors de la visualisation
+  const handleDocumentClick = useCallback((doc: Document) => {
+    // Marquer les notifications associées comme lues
+    const relatedNotifications = notifications.filter(notif => {
+      if (notif.category !== 'document' || notif.read) return false;
+      
+      const docNameInNotif = extractDocumentName(notif.message);
+      return docNameInNotif === doc.fileName;
+    });
+    
+    relatedNotifications.forEach(notif => {
+      markAsRead(notif.id);
+    });
+    
+    // Appeler le handler original
+    onViewDoc?.(doc);
+  }, [notifications, markAsRead, onViewDoc]);
 
   // Gestion de la pagination
   const handlePaginationChange = useCallback(
@@ -171,7 +211,6 @@ export function DocumentsDataGrid({
         flex: 2,
         minWidth: 250,
         renderCell: (params: GridRenderCellParams<Document>) => {
-          const isNew = isDocumentNew(params.row.id);
           return (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               {getDocumentIcon(params.row.fileType, params.row.mimeType)}
@@ -179,32 +218,11 @@ export function DocumentsDataGrid({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Typography 
                     variant="body2" 
-                    fontWeight={isNew ? 600 : 500} 
+                    fontWeight={500} 
                     noWrap
-                    sx={{
-                      color: isNew ? 'primary.main' : 'text.primary',
-                    }}
                   >
                     {params.row.fileName}
                   </Typography>
-                  {isNew && (
-                    <Chip
-                      label="NOUVEAU"
-                      size="small"
-                      sx={{
-                        height: 18,
-                        fontSize: '0.6rem',
-                        fontWeight: 700,
-                        bgcolor: alpha('#10b981', 0.15),
-                        color: '#10b981',
-                        animation: 'pulse 2s ease-in-out infinite',
-                        '@keyframes pulse': {
-                          '0%, 100%': { opacity: 1 },
-                          '50%': { opacity: 0.7 },
-                        },
-                      }}
-                    />
-                  )}
                 </Box>
                 <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
                   {params.row.momentFort && (
@@ -379,17 +397,7 @@ export function DocumentsDataGrid({
       getRowId={(row) => row.id}
       loading={isLoading}
       error={error}
-      // Style personnalisé pour les lignes "nouveau"
       sx={{
-        '& .MuiDataGrid-row': {
-          '&.new-document': {
-            bgcolor: alpha('#10b981', 0.04),
-            borderLeft: '3px solid #10b981',
-            '&:hover': {
-              bgcolor: alpha('#10b981', 0.08),
-            },
-          },
-        },
       }}
       // Sélection
       checkboxSelection
@@ -411,7 +419,7 @@ export function DocumentsDataGrid({
       showFilterButton
       showExportButton
       // Événements
-      onRowClick={onViewDoc}
+      onRowClick={handleDocumentClick}
       // Style
       height={600}
       density="standard"

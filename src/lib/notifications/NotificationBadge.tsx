@@ -19,7 +19,7 @@ export function NotificationBadge({
   color = 'error',
   max = 99 
 }: NotificationBadgeProps) {
-  const { unreadCount, isConnected, connectionState } = useNotifications();
+  const { unreadCount, isConnected, connectionState,  } = useNotifications();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {

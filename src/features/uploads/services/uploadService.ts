@@ -1,12 +1,13 @@
 import { api, API_ENDPOINTS } from '@/core/api';
 import type {
+  UploadSingleRequest,
   UploadMultiRequest,
   UploadMultiResponse,
-  UploadSingleRequest,
   UploadBatchTracking,
   BatchDocument,
+  UploadDocumentResponse,
 } from '../types';
-import type { UploadDocumentResponse } from '@/features/documents/types';
+import type { Document } from '@/types/document';
 
 const normalizeBatchIdRaw = (batchId: string) => {
   const normalized = String(batchId ?? '').trim().replace(/^\/+|\/+$/g, '');

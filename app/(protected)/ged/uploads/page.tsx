@@ -52,7 +52,7 @@ export default function UploadsTrackingPage() {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, flexWrap: 'wrap' }}>
           <Box>
             <Typography variant="h5" fontWeight={800}>
-              Suivi des uploads
+              Suivi des analyse IA 
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Progression de l’analyse IA pour vos batches

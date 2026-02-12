@@ -5,7 +5,8 @@
 
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { documentService } from '@/features/documents/services/documentService';
-import { Document, DocumentsQueryParams, PaginationMeta } from '@/features/documents/types';
+import { Document } from '@/types/document';
+import { DocumentsQueryParams, PaginationMeta } from '@/features/documents/types';
 
 // ============================================
 // TYPES

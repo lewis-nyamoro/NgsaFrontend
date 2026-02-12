@@ -255,3 +255,14 @@ tracking/
 
 # Babel
 .babelrc.json
+
+# ============================================
+# AI TOOLS & PROJECT DOCS (non-versionné)
+# ============================================
+.claude/
+.windsurf/
+_bmad/
+NOTIFICATIONS_REFACTORING.md
+src/types/MIGRATION_GUIDE.md
+src/types/README.md
+src/types/README_FEATURE_FIRST.md

@@ -7,7 +7,8 @@
  */
 
 import React, { useEffect, useRef, useCallback } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useRouter } from 'next/navigation';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   Box,
   Typography,
@@ -29,6 +30,7 @@ import {
   DeleteSweep as DeleteAllIcon,
 } from '@mui/icons-material';
 import { notificationsService } from '@/services/notificationsService';
+import type { Notification } from '@/lib/notifications/types';
 import {
   setNotifications,
   setNotificationsLoading,
@@ -36,7 +38,6 @@ import {
   markAsRead as markAsReadAction,
   markAllAsRead as markAllAsReadAction,
   removeNotification as removeNotificationAction,
-  clearNotifications as clearNotificationsAction,
   selectNotifications,
   selectNotificationsPagination,
   selectNotificationsLoading,
@@ -44,7 +45,6 @@ import {
   selectNotificationsInitialized,
   selectUnreadCount,
 } from '@/store/slices/notificationsSlice';
-import type { AppDispatch } from '@/store';
 
 interface NotificationPanelProps {
   anchorEl: HTMLElement | null;
@@ -55,13 +55,20 @@ interface NotificationPanelProps {
 const PAGE_SIZE = 15;
 
 export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanelProps) {
-  const dispatch = useDispatch<AppDispatch>();
-  const notifications = useSelector(selectNotifications);
-  const pagination = useSelector(selectNotificationsPagination);
-  const isLoading = useSelector(selectNotificationsLoading);
-  const isLoadingMore = useSelector(selectNotificationsLoadingMore);
-  const isInitialized = useSelector(selectNotificationsInitialized);
-  const unreadCount = useSelector(selectUnreadCount);
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const notifications = useAppSelector(selectNotifications) as Notification[];
+  const pagination = useAppSelector(selectNotificationsPagination) as {
+    total: number;
+    totalPages: number;
+    currentPage: number;
+    pageSize: number;
+    hasMore: boolean;
+  };
+  const isLoading = useAppSelector(selectNotificationsLoading) as boolean;
+  const isLoadingMore = useAppSelector(selectNotificationsLoadingMore) as boolean;
+  const isInitialized = useAppSelector(selectNotificationsInitialized) as boolean;
+  const unreadCount = useAppSelector(selectUnreadCount) as number;
   
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -128,6 +135,31 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
       loadNotifications(pagination.currentPage + 1, true);
     }
   }, [isLoading, isLoadingMore, pagination.hasMore, pagination.currentPage, loadNotifications]);
+
+  // Gérer le clic sur une notification de document
+  const handleNotificationClick = async (notification: Notification) => {
+    // Marquer comme lue sans fermer le panel
+    if (!notification.read) {
+      dispatch(markAsReadAction(notification.id));
+
+      try {
+        await notificationsService.markAsRead(notification.id);
+      } catch (error) {
+        console.error('Erreur marquage notification:', error);
+      }
+    }
+
+    // Rediriger vers le bon onglet si c'est une notification de document
+    if (notification.category === 'document') {
+      // Ne pas fermer le panneau - l'utilisateur peut le fermer manuellement
+      
+      // Déterminer l'onglet selon teamId
+      const tab = notification.teamId ? 4 : 3; // 4 = Reçus par équipe, 3 = Partagés
+      
+      // Rediriger vers la page documents avec le bon onglet
+      router.push(`/ged/documents?tab=${tab}`);
+    }
+  };
 
   // Marquer une notification comme lue (optimistic update)
   const handleMarkAsRead = async (id: string) => {
@@ -420,13 +452,13 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                   </Box>
                 )}
                 <Box
-                  onClick={() => !notification.read && handleMarkAsRead(notification.id)}
+                  onClick={() => handleNotificationClick(notification)}
                   sx={{
                     display: 'flex',
                     gap: { xs: 1, sm: 1.5 },
                     px: { xs: 2, sm: 2.5 },
                     py: { xs: 1.5, sm: 2 },
-                    cursor: notification.read ? 'default' : 'pointer',
+                    cursor: 'pointer',
                     background: notification.read 
                       ? 'transparent' 
                       : 'linear-gradient(90deg, rgba(102, 126, 234, 0.05) 0%, transparent 100%)',

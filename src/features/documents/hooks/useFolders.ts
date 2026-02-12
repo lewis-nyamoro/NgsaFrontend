@@ -31,6 +31,10 @@ import {
 } from '@/store/slices/foldersSlice';
 import folderService from '@/services/folderService';
 
+ const EMPTY_ARRAY: any[] = [];
+ const selectEmptyArray = () => EMPTY_ARRAY;
+ const selectFalse = () => false;
+
 interface UseFoldersOptions {
   autoLoad?: boolean;
   parentId?: string | null;
@@ -71,10 +75,10 @@ export const useFolders = (options: UseFoldersOptions = {}): UseFoldersReturn =>
   
   // Documents du dossier actuel depuis le cache
   const currentFolderDocs = useAppSelector(
-    currentFolder ? selectFolderDocuments(currentFolder.id) : () => []
+    currentFolder ? selectFolderDocuments(currentFolder.id) : selectEmptyArray
   );
   const isDocsCacheValid = useAppSelector(
-    currentFolder ? selectIsFolderDocumentsCacheValid(currentFolder.id) : () => false
+    currentFolder ? selectIsFolderDocumentsCacheValid(currentFolder.id) : selectFalse
   );
 
   // Charger les dossiers (avec cache intelligent)

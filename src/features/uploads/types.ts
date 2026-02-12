@@ -59,4 +59,17 @@ export interface UploadMultiResponse {
   useAI: true;
 }
 
+export interface UploadDocumentResponse {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+  mimeType: string;
+  fileUrl: string;
+  category?: string;
+  summary?: string;
+  pertinence?: string;
+  createdAt: string;
+}
+
 

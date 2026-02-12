@@ -12,10 +12,17 @@ interface NotificationToastProps {
   notification: Notification;
   visible?: boolean;
   onClose?: () => void;
+  onOpenPanel?: () => void;
 }
 
-export default function NotificationToast({ notification, visible = true, onClose }: NotificationToastProps) {
+export default function NotificationToast({ notification, visible = true, onClose, onOpenPanel }: NotificationToastProps) {
   const data = notification.data;
+
+  // Gérer le clic sur le toast pour ouvrir le panel
+  const handleToastClick = () => {
+    onClose?.(); // Fermer le toast
+    onOpenPanel?.(); // Ouvrir le panel de notifications
+  };
 
   return (
     <div
@@ -57,7 +64,10 @@ export default function NotificationToast({ notification, visible = true, onClos
       </div>
 
       {/* Contenu principal */}
-      <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }} onClick={onClose}>
+      <div 
+        style={{ flex: 1, minWidth: 0, overflow: 'hidden', cursor: 'pointer' }} 
+        onClick={handleToastClick}
+      >
         {/* Header: App name + timestamp */}
         <div
           style={{
@@ -115,7 +125,7 @@ export default function NotificationToast({ notification, visible = true, onClos
             letterSpacing: '-0.01em',
           }}
         >
-          {data?.sharedBy} · {data?.documentName}
+          {(data as any)?.sharedBy} · {(data as any)?.documentName}
         </div>
       </div>
 

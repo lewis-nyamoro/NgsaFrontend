@@ -6,6 +6,7 @@ import uiReducer from './slices/uiSlice';
 import uploadBatchesReducer from './slices/uploadBatchesSlice';
 import documentsReducer from './slices/documentsSlice';
 import foldersReducer from './slices/foldersSlice';
+import sharedDocumentsReducer from './slices/sharedDocumentsSlice';
 
 export const store = configureStore({
   reducer: {
@@ -16,14 +17,9 @@ export const store = configureStore({
     uploadBatches: uploadBatchesReducer,
     documents: documentsReducer,
     folders: foldersReducer,
+    sharedDocuments: sharedDocumentsReducer,
   },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({
-      serializableCheck: {
-        // Ignorer les actions qui contiennent des dates
-        ignoredActions: ['notifications/addNotification'],
-      },
-    }),
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware(),
 });
 
 export type RootState = ReturnType<typeof store.getState>;
