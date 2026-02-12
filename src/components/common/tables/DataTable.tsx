@@ -29,7 +29,7 @@ export interface Column<T> {
 export interface DataTableProps<T> {
   columns: Column<T>[];
   data: T[];
-  keyExtractor: (row: T) => string | number;
+  keyExtractor: (row: T, index: number) => string | number;
   onRowClick?: (row: T) => void;
   selectable?: boolean;
   selectedIds?: (string | number)[];
@@ -41,6 +41,7 @@ export interface DataTableProps<T> {
   stickyHeader?: boolean;
   maxHeight?: number | string;
   sx?: SxProps<Theme>;
+  rowSx?: (row: T) => SxProps<Theme>;
 }
 
 export function DataTable<T>({
@@ -58,6 +59,7 @@ export function DataTable<T>({
   stickyHeader = false,
   maxHeight,
   sx,
+  rowSx,
 }: DataTableProps<T>) {
   const allSelected = data.length > 0 && selectedIds.length === data.length;
   const someSelected = selectedIds.length > 0 && selectedIds.length < data.length;
@@ -66,7 +68,7 @@ export function DataTable<T>({
     if (allSelected) {
       onSelectionChange?.([]);
     } else {
-      onSelectionChange?.(data.map(keyExtractor));
+      onSelectionChange?.(data.map((row, index) => keyExtractor(row, index)));
     }
   };
 
@@ -120,7 +122,7 @@ export function DataTable<T>({
         </TableHead>
         <TableBody>
           {data.map((row, index) => {
-            const id = keyExtractor(row);
+            const id = keyExtractor(row, index);
             const isSelected = selectedIds.includes(id);
 
             return (
@@ -129,7 +131,10 @@ export function DataTable<T>({
                 hover
                 onClick={() => onRowClick?.(row)}
                 selected={isSelected}
-                sx={{ cursor: onRowClick ? 'pointer' : 'default' }}
+                sx={{ 
+                  cursor: onRowClick ? 'pointer' : 'default',
+                  ...(rowSx ? rowSx(row) : {}),
+                }}
               >
                 {selectable && (
                   <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>

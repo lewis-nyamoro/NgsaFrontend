@@ -161,6 +161,13 @@ class SSEClient {
         } catch { /* ignore parsing errors */ }
         break;
 
+      case 'document-upload':
+        try {
+          const data: DocumentShareData = JSON.parse(event.data);
+          this.emit('document-upload', data);
+        } catch { /* ignore parsing errors */ }
+        break;                                
+
       case 'heartbeat':
         this.emit('heartbeat', { timestamp: new Date().toISOString() });
         break;
@@ -174,6 +181,9 @@ class SSEClient {
           }
           this.emit('error', errorData);
         } catch { /* ignore */ }
+        break;
+
+      default:
         break;
     }
   }

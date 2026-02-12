@@ -6,11 +6,13 @@ import { uploadService } from '../services/uploadService';
 import { batchTrackingManager } from '../services/batchTrackingManager';
 import { setBatchDocuments, setBatchError, setSseConnected, upsertBatchStatus, setHistoryBatches } from '@/store/slices/uploadBatchesSlice';
 
+ const EMPTY_ARRAY: any[] = [];
+
 export function useBatchTracking(batchId: string) {
   const dispatch = useAppDispatch();
 
   const batch = useAppSelector((s) => s.uploadBatches?.batchesById?.[batchId]);
-  const documents = useAppSelector((s) => s.uploadBatches?.documentsByBatchId?.[batchId] || []);
+  const documents = useAppSelector((s) => s.uploadBatches?.documentsByBatchId?.[batchId] ?? EMPTY_ARRAY);
   const sseConnected = useAppSelector((s) => s.uploadBatches?.sseConnectedByBatchId?.[batchId] || false);
   const error = useAppSelector((s) => s.uploadBatches?.errorsByBatchId?.[batchId] || null);
 

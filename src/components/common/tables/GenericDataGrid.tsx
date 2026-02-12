@@ -166,6 +166,8 @@ export interface GenericDataGridProps<T extends GridValidRowModel> {
   onRowClick?: (row: T) => void;
   /** Callback au double-clic sur une ligne */
   onRowDoubleClick?: (row: T) => void;
+  /** Classe CSS personnalisée pour les lignes */
+  getRowClassName?: (params: GridRowParams<T>) => string;
   
   // === Toolbar ===
   /** Afficher la toolbar */
@@ -604,6 +606,7 @@ export function GenericDataGrid<T extends GridValidRowModel>({
         // Événements
         onRowClick={onRowClick ? handleRowClick : undefined}
         onRowDoubleClick={onRowDoubleClick ? handleRowDoubleClick : undefined}
+        getRowClassName={getRowClassName}
         // Slots
         slots={slots}
         slotProps={{

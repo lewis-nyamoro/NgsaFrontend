@@ -7,10 +7,13 @@ import React, {
   useEffect,
   useCallback,
 } from "react";
+
 import { flushSync } from "react-dom";
+
 import { useAppSelector } from "@/store/hooks";
 
 import { useRouter } from "next/navigation";
+
 import {
   Box,
   Paper,
@@ -40,9 +43,13 @@ import {
   ListItemText,
   OutlinedInput,
   CircularProgress,
+  Tooltip,
 } from "@mui/material";
+
 import { alpha } from "@mui/material/styles";
+
 import { motion, AnimatePresence } from "framer-motion";
+
 import {
   CloudUpload,
   Search,
@@ -57,13 +64,14 @@ import {
   CreateNewFolder,
   Close,
   Home,
+  SmartToy,
 } from "@mui/icons-material";
+
 import { DocumentViewer } from "@/components/common/viewers/DocumentViewer";
 
 // Import des composants modulaires
 import {
   useDocuments,
-  useSharedDocuments,
   DocumentsTable,
   DocumentGridView,
   DocumentViewModal,
@@ -77,6 +85,9 @@ import {
   UploadFormData,
   documentService,
 } from "@/features/documents";
+
+import { useSharedDocumentsPaginated } from "@/features/documents/hooks/useDocuments";
+
 import {
   EnhancedDocumentShareModal,
   TeamSharedDocumentsView,
@@ -92,42 +103,74 @@ import {
   DocumentsStats,
   StatItem,
 } from "@/features/documents/components";
+
 import { useFolders } from "@/features/documents/hooks/useFolders";
+
 import type { Folder } from "@/types/folder";
+
 import { useSelector } from "react-redux";
+
 import type { Document as APIDocument, Team } from "@/types/document";
-import {
-  getTeamSharedDocuments,
-  getAvailableTeams,
-} from "@/services/documentShareService";
+
 import { useUsers, formatUserForDisplay } from "@/features/users";
+
 import {
   PageHeader,
   ConfirmDialog,
   FullModeOnly,
   ButtonLoader,
 } from "@/components/common";
+
 import { LoadingOverlay } from "@/components/common/loaders";
+
 import { StatCardSkeleton } from "@/components/common/loaders/StatCardSkeleton";
+
 import { PageTransition } from "@/components/animations/PageTransition";
+
 import {
   StaggerContainer,
   StaggerItem,
 } from "@/components/animations/StaggerContainer";
+
 import { FadeIn } from "@/components/animations/FadeIn";
+
 import { useDisplayMode } from "@/hooks/useDisplayMode";
+
 import { uploadService } from "@/features/uploads";
+
 import { PageNavigation } from "@/components/common/navigation";
+
 import { useAppDispatch } from "@/store/hooks";
+
 import { registerBatch } from "@/store/slices/uploadBatchesSlice";
+import type { UploadBatchTracking } from "@/features/uploads/types";
+
 import { invalidateCache as invalidateDocsCache } from "@/store/slices/documentsSlice";
+
 import { invalidateFolderDocumentsCache } from "@/store/slices/foldersSlice";
+
 import { QuickShareFormData } from "@/features/documents/components/DocumentUploadModal";
 
-// ============================================
-// CONSTANTS
+import { useNotifications } from "@/lib/notifications";
+import {
+  selectUnreadTeamSharedCount,
+  selectUnreadUserSharedCount,
+  selectUserSharedMeta,
+} from "@/store/slices/sharedDocumentsSlice";
+import {
+  setTeamSharedDocuments,
+  setTeamSharedError,
+  setTeamSharedLoading,
+} from "@/store/slices/sharedDocumentsSlice";
+import { useQuery } from "@tanstack/react-query";
+import { QUERY_KEYS } from "@/core/constants";
+import { getDocumentsReceivedByTeams } from "@/services/documentShareService";
+
 // ============================================
 
+// CONSTANTS
+
+// ============================================
 const categoryOptions = [
   "RAPPORT",
   "FACTURE",
@@ -139,7 +182,9 @@ const categoryOptions = [
   "TECHNIQUE",
   "AUTRE",
 ];
+
 const sourceTypeOptions = ["upload", "mail", "scan", "import", "api"];
+
 const planOptions = [
   { id: "1001", name: "Plan Standard" },
   { id: "1002", name: "Plan Premium" },
@@ -202,6 +247,7 @@ const mockTags = [
 
 // Generate year options (last 10 years)
 const currentYear = new Date().getFullYear();
+
 const yearOptions = Array.from({ length: 10 }, (_, i) => currentYear - i);
 
 // Colors for categories
@@ -227,22 +273,35 @@ const fileTypeColors: Record<string, string> = {
 };
 
 // ============================================
-// COMPONENT
-// ============================================
 
+// COMPONENT
+
+// ============================================
 export default function DocumentsPage() {
   const router = useRouter();
+
   const dispatch = useAppDispatch();
+
+  // Vérifier si un batch IA est en cours (UPLOADING ou AI_PROCESSING)
+  const hasActiveBatch = useAppSelector((state) => {
+    const batches = state.uploadBatches?.batchesById ?? {};
+    return Object.values(batches).some(
+      (b) =>
+        (b as UploadBatchTracking).status === "UPLOADING" ||
+        (b as UploadBatchTracking).status === "AI_PROCESSING",
+    );
+  });
 
   // Display mode
   const { isEssential } = useDisplayMode();
 
   // Pagination state
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(20);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
   const [sortBy, setSortBy] = useState<
     "fileName" | "createdAt" | "fileSize" | "updatedAt"
   >("createdAt");
+
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
   const [isPaginating, setIsPaginating] = useState(false);
 
@@ -251,7 +310,19 @@ export default function DocumentsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState(0); // 0: Tous, 1: Récents, 2: Favoris, 3: Partagés
+  const [activeTab, setActiveTab] = useState(0); // 0: Tous, 1: Récents, 2: Favoris, 3: Partagés, 4: Reçus par équipe
+
+  // Gérer le paramètre tab dans l'URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab");
+    if (tabParam) {
+      const tabIndex = parseInt(tabParam, 10);
+      if (!isNaN(tabIndex) && tabIndex >= 0 && tabIndex <= 4) {
+        setActiveTab(tabIndex);
+      }
+    }
+  }, []);
 
   // Debounce search query (300ms delay)
   useEffect(() => {
@@ -259,6 +330,7 @@ export default function DocumentsPage() {
       setDebouncedSearch(searchQuery);
       setPage(0); // Reset to first page on new search
     }, 300);
+
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
@@ -270,7 +342,6 @@ export default function DocumentsPage() {
   const [filterCompany, setFilterCompany] = useState("");
   const [filterRoadmaps, setFilterRoadmaps] = useState<string[]>([]);
   const [filterExtensions, setFilterExtensions] = useState<string[]>([]);
-
   // Count active filters
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -311,6 +382,8 @@ export default function DocumentsPage() {
     isCreatingShareLink,
     shareWithUsers,
     isSharingWithUsers,
+    markAsSeen,
+    markDocumentAsRead,
   } = useDocuments({
     page,
     size: rowsPerPage,
@@ -327,22 +400,35 @@ export default function DocumentsPage() {
     tags: filterTags.length > 0 ? filterTags : undefined,
   });
 
-  // Hook pour les documents partagés (onglet "Partagés")
+  useNotifications();
+  const unreadUserDocuments = useAppSelector(selectUnreadUserSharedCount);
+  const unreadTeamDocuments = useAppSelector(selectUnreadTeamSharedCount);
+  const userSharedMeta = useAppSelector(selectUserSharedMeta);
+
   const {
-    documents: sharedDocuments,
-    count: sharedCount,
-    isLoading: isLoadingShared,
-    error: sharedError,
-    refetch: refetchShared,
-  } = useSharedDocuments();
+    documents: sharedDocumentsPaginated,
+    pagination: sharedPagination,
+    isLoading: isLoadingSharedPaginated,
+    error: sharedErrorPaginated,
+    refetch: refetchSharedPaginated,
+  } = useSharedDocumentsPaginated({
+    page,
+    size: rowsPerPage,
+  });
+
+  // Les refetch SSE (upload/partage) sont gérés au niveau global (NotificationContext)
+
+  // pour garantir l'ordre: refetch -> notification, et éviter les refetch en double.
 
   // Hook pour récupérer les utilisateurs
   const { users, isLoading: isLoadingUsers } = useUsers();
 
   // Documents à afficher selon l'onglet actif
-  const displayedDocuments = activeTab === 3 ? sharedDocuments : documents;
-  const displayedLoading = activeTab === 3 ? isLoadingShared : isLoading;
-  const displayedError = activeTab === 3 ? sharedError : error;
+  const displayedDocuments =
+    activeTab === 3 ? sharedDocumentsPaginated : documents;
+  const displayedLoading =
+    activeTab === 3 ? isLoadingSharedPaginated : isLoading;
+  const displayedError = activeTab === 3 ? sharedErrorPaginated : error;
 
   // Modal states
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -360,10 +446,82 @@ export default function DocumentsPage() {
   const [selectedDocForTeamShare, setSelectedDocForTeamShare] =
     useState<APIDocument | null>(null);
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
-
   // Récupération des infos d'authentification pour le partage par équipe
   const token = useSelector((state: any) => state.auth.token);
   const companyId = useSelector((state: any) => state.auth.user?.companyId);
+  // Pré-chargement des documents partagés via équipes dès l'ouverture de la page
+  // (pour ne pas attendre le clic sur l'onglet)
+  const teamSharedBootstrapPage = 0;
+  const teamSharedBootstrapSize = 25;
+  const teamSharedBootstrapQueryKey = useMemo(
+    () => [
+      ...QUERY_KEYS.documents,
+      "team-shared",
+      companyId,
+      teamSharedBootstrapPage,
+      teamSharedBootstrapSize,
+    ],
+    [companyId],
+  );
+
+  const {
+    data: teamSharedBootstrapData,
+    isLoading: teamSharedBootstrapLoading,
+    error: teamSharedBootstrapError,
+  } = useQuery({
+    queryKey: teamSharedBootstrapQueryKey,
+    queryFn: () =>
+      getDocumentsReceivedByTeams(
+        { companyId, token },
+        { page: teamSharedBootstrapPage, size: teamSharedBootstrapSize },
+      ),
+    enabled: Boolean(companyId && token),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    dispatch(setTeamSharedLoading(teamSharedBootstrapLoading));
+  }, [dispatch, teamSharedBootstrapLoading]);
+
+  useEffect(() => {
+    dispatch(
+      setTeamSharedError(
+        teamSharedBootstrapError
+          ? ((teamSharedBootstrapError as any).message ??
+              String(teamSharedBootstrapError))
+          : null,
+      ),
+    );
+  }, [dispatch, teamSharedBootstrapError]);
+
+  useEffect(() => {
+    if (!teamSharedBootstrapData) return;
+
+    const docs = (teamSharedBootstrapData as any)?.documents || [];
+    const total = (teamSharedBootstrapData as any)?.total ?? docs.length;
+    const size =
+      (teamSharedBootstrapData as any)?.size ?? teamSharedBootstrapSize;
+    const page =
+      (teamSharedBootstrapData as any)?.page ?? teamSharedBootstrapPage;
+    const totalPages = (teamSharedBootstrapData as any)?.totalPages ?? 1;
+
+    dispatch(
+      setTeamSharedDocuments({
+        documents: docs,
+        meta: {
+          total,
+          page,
+          limit: size,
+          totalPages,
+          hasNext: page + 1 < totalPages,
+          hasPrevious: page > 0,
+        },
+        unreadCountTeamsDocument:
+          (teamSharedBootstrapData as any)?.unreadCountTeamsDocument ?? 0,
+      }),
+    );
+  }, [dispatch, teamSharedBootstrapData]);
 
   // Menu state
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -378,21 +536,26 @@ export default function DocumentsPage() {
 
   // Loader state
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
-
   const [isBatchUploading, setIsBatchUploading] = useState(false);
   const [batchUploadProgress, setBatchUploadProgress] = useState(0);
   const [batchUploadError, setBatchUploadError] = useState<
     string | undefined
   >();
+
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [dragCounter, setDragCounter] = useState(0);
-
   // Form states
   const [newFolderName, setNewFolderName] = useState("");
   const [newDocName, setNewDocName] = useState("");
 
+  // Badge states
+  const unreadCountUserDocument = useAppSelector(selectUnreadUserSharedCount);
+  const unreadCountTeamDocument = useAppSelector(selectUnreadTeamSharedCount);
+
   // ============================================
+
   // FOLDER MANAGEMENT STATE
+
   // ============================================
 
   // Vue par défaut : dossiers
@@ -423,14 +586,14 @@ export default function DocumentsPage() {
   const [parentFolderForCreation, setParentFolderForCreation] =
     useState<Folder | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
-
   // États pour le modal de déplacement de documents
   const [documentsToMove, setDocumentsToMove] = useState<DocumentToMove[]>([]);
 
   // ============================================
-  // FOLDER HANDLERS
-  // ============================================
 
+  // FOLDER HANDLERS
+
+  // ============================================
   const handleFolderClick = async (folder: Folder) => {
     await navigateToFolder(folder.id);
   };
@@ -459,7 +622,9 @@ export default function DocumentsPage() {
   };
 
   // ============================================
+
   // DOCUMENT-FOLDER HANDLERS
+
   // ============================================
 
   // Ouvrir le modal pour déplacer/ajouter un document à un dossier
@@ -485,7 +650,6 @@ export default function DocumentsPage() {
   // Retirer un document du dossier actuel
   const handleDocumentRemoveFromFolder = async (document: any) => {
     if (!currentFolder) return;
-
     try {
       await removeDocumentFromFolder(document.id, currentFolder.id);
       setSnackbar({
@@ -493,6 +657,7 @@ export default function DocumentsPage() {
         message: `"${document.fileName}" retiré du dossier`,
         severity: "success",
       });
+
       // Rafraîchir les documents du dossier
       await navigateToFolder(currentFolder.id);
     } catch (error) {
@@ -504,7 +669,6 @@ export default function DocumentsPage() {
     }
   };
 
-
   // Drag & drop d'un document vers un dossier
   const handleFolderDrop = async (documentData: any, targetFolder: Folder) => {
     try {
@@ -514,6 +678,7 @@ export default function DocumentsPage() {
         message: `Document déplacé vers "${targetFolder.name}"`,
         severity: "success",
       });
+
       // Rafraîchir si on est dans un dossier
       if (currentFolder) {
         await navigateToFolder(currentFolder.id);
@@ -532,7 +697,6 @@ export default function DocumentsPage() {
     targetFolderId: string | null,
     docs: DocumentToMove[],
   ) => {
-
     try {
       const documentIds = docs.map((d) => d.id);
 
@@ -543,12 +707,12 @@ export default function DocumentsPage() {
         }
       }
 
-
       // Invalider le cache Redux
       dispatch(invalidateDocsCache());
       if (currentFolder) {
         dispatch(invalidateFolderDocumentsCache(currentFolder.id));
       }
+
       if (targetFolderId) {
         dispatch(invalidateFolderDocumentsCache(targetFolderId));
       }
@@ -557,6 +721,7 @@ export default function DocumentsPage() {
       if (currentFolder) {
         await navigateToFolder(currentFolder.id);
       }
+
       await refetch();
 
       // Fermer la modale APRÈS le succès
@@ -574,6 +739,7 @@ export default function DocumentsPage() {
       });
     } catch (error) {
       console.error("[Move] Error during move operation:", error);
+
       // En cas d'erreur, l'exception est propagée à la modale
       throw error;
     }
@@ -581,12 +747,12 @@ export default function DocumentsPage() {
 
   const handleConfirmDeleteFolder = async () => {
     if (!folderToDelete) return;
-
     try {
       await deleteFolderService(folderToDelete.id);
 
       // Invalider le cache Redux
       dispatch(invalidateDocsCache());
+
       if (currentFolder) {
         dispatch(invalidateFolderDocumentsCache(currentFolder.id));
       }
@@ -596,7 +762,9 @@ export default function DocumentsPage() {
         message: "Dossier supprimé avec succès",
         severity: "success",
       });
+
       setDeleteModalOpen(false);
+
       setFolderToDelete(null);
     } catch (error) {
       setSnackbar({
@@ -611,6 +779,7 @@ export default function DocumentsPage() {
     try {
       if (selectedFolder) {
         await updateFolder(selectedFolder.id, data);
+
         setSnackbar({
           open: true,
           message: "Dossier modifié avec succès",
@@ -618,6 +787,7 @@ export default function DocumentsPage() {
         });
       } else {
         await createFolder(data);
+
         setSnackbar({
           open: true,
           message: "Dossier créé avec succès",
@@ -627,12 +797,15 @@ export default function DocumentsPage() {
 
       // Invalider le cache Redux après création/modification
       dispatch(invalidateDocsCache());
+
       if (currentFolder) {
         dispatch(invalidateFolderDocumentsCache(currentFolder.id));
       }
 
       setFolderFormModalOpen(false);
+
       setSelectedFolder(null);
+
       setParentFolderForCreation(null);
     } catch (error: any) {
       setSnackbar({
@@ -644,9 +817,10 @@ export default function DocumentsPage() {
   };
 
   // ============================================
-  // DOCUMENT HANDLERS
-  // ============================================
 
+  // DOCUMENT HANDLERS
+
+  // ============================================
   const handleSelectAll = () => {
     setSelectedDocs(
       selectedDocs.length === documents.length
@@ -663,13 +837,33 @@ export default function DocumentsPage() {
     );
   };
 
-  const handleViewDoc = (doc: Document) => {
+  const handleViewDoc = async (doc: Document) => {
     setSelectedDoc(doc);
+
     setViewModalOpen(true);
+
+    await markAsSeen(doc.id);
+
+    await markDocumentAsRead(doc.id);
+  };
+
+  const handleDocumentTeamTableClick = async (doc: Document) => {
+    setSelectedDoc(doc);
+
+    setViewModalOpen(true);
+
+    if (doc.isNew) {
+      await markAsSeen(doc.id);
+    }
+
+    if (doc.isRead) {
+      await markDocumentAsRead(doc.id);
+    }
   };
 
   const handlePreviewDoc = (doc: Document) => {
     setSelectedDoc(doc);
+
     setPreviewModalOpen(true);
   };
 
@@ -678,13 +872,16 @@ export default function DocumentsPage() {
     doc: Document,
   ) => {
     event.stopPropagation();
+
     setAnchorEl(event.currentTarget);
+
     setMenuDoc(doc);
   };
 
   const handleToggleStar = async (doc: Document) => {
     try {
       await toggleFavorite(doc.id);
+
       setSnackbar({
         open: true,
         message: doc.isFavorite ? "Retiré des favoris" : "Ajouté aux favoris",
@@ -702,7 +899,9 @@ export default function DocumentsPage() {
   const handleRename = () => {
     if (menuDoc && newDocName) {
       setRenameModalOpen(false);
+
       setNewDocName("");
+
       setSnackbar({
         open: true,
         message: "Document renommé",
@@ -710,7 +909,6 @@ export default function DocumentsPage() {
       });
     }
   };
-
 
   const handleDelete = async () => {
     try {
@@ -721,12 +919,15 @@ export default function DocumentsPage() {
 
         // Invalider le cache Redux
         dispatch(invalidateDocsCache());
+
         if (currentFolder) {
           dispatch(invalidateFolderDocumentsCache(currentFolder.id));
         }
 
         setSelectedDocs([]);
+
         setDeleteModalOpen(false);
+
         setSnackbar({
           open: true,
           message: `${selectedDocs.length} élément(s) supprimé(s)`,
@@ -737,6 +938,7 @@ export default function DocumentsPage() {
 
         // Invalider le cache Redux
         dispatch(invalidateDocsCache());
+
         if (currentFolder) {
           dispatch(invalidateFolderDocumentsCache(currentFolder.id));
         }
@@ -765,6 +967,7 @@ export default function DocumentsPage() {
         message: `Téléchargement de ${doc.fileName}...`,
         severity: "info",
       });
+
       await downloadDocument(doc.id, doc.fileName);
     } catch {
       setSnackbar({
@@ -788,11 +991,13 @@ export default function DocumentsPage() {
         message: "Veuillez sélectionner un fichier",
         severity: "error",
       });
+
       return;
     }
 
     try {
       setIsLoadingFiles(true);
+
       if (data.files.length === 1) {
         await uploadDocument({
           file: data.files[0],
@@ -802,22 +1007,19 @@ export default function DocumentsPage() {
           isMomentFort: data.isMomentFort,
           isRoutine: data.isRoutine,
           deadLine: data.deadLine ? data.deadLine.toDate() : undefined, // Convert Dayjs to Date
+
           planId: data.planId || undefined,
           sourceType: data.sourceType || undefined,
           useAI: data.useAI,
         });
 
-        // Invalider le cache Redux pour forcer le rafraîchissement
-        dispatch(invalidateDocsCache());
-        if (currentFolder) {
-          dispatch(invalidateFolderDocumentsCache(currentFolder.id));
-        }
-
-        // Refresh documents list after successful upload
+        // Rafraîchir la liste des documents après l'upload
         await refetch();
+
         setIsLoadingFiles(false);
 
         setUploadModalOpen(false);
+
         setSnackbar({
           open: true,
           message: data.useAI
@@ -827,31 +1029,39 @@ export default function DocumentsPage() {
         });
       } else {
         setIsLoadingFiles(true);
+
         setIsBatchUploading(true);
+
         const res = await uploadService.uploadMulti({
           files: data.files,
           sourceType: data.sourceType,
           planId: data.planId || undefined,
         });
+
         dispatch(registerBatch(res));
 
         // Invalider le cache après upload multiple
         dispatch(invalidateDocsCache());
+
         if (currentFolder) {
           dispatch(invalidateFolderDocumentsCache(currentFolder.id));
         }
 
         setIsLoadingFiles(false);
+
         setUploadModalOpen(false);
+
         setSnackbar({
           open: true,
           message: "Batch créé, analyse IA en cours...",
           severity: "success",
         });
+
         router.push(`/ged/uploads/batch/${res.batchId}`);
       }
     } catch (error) {
       console.error("Upload error:", error);
+
       setSnackbar({
         open: true,
         message: "Erreur lors de l'import du document",
@@ -870,21 +1080,28 @@ export default function DocumentsPage() {
         message: "Veuillez sélectionner un fichier",
         severity: "error",
       });
+
       return;
     }
+
     try {
       // 2. Activer le loader AVANT tout
       setIsLoadingFiles(true);
+
       setIsBatchUploading(true);
+
       // 3. Partager le document
       await quickShareDocument({
         files: data.files,
         recipients: data.recipients,
       });
+
       // 4. Rafraîchir la liste (pendant que le loader est actif)
       await refetch();
+
       // 5. Fermer le modal APRÈS le refetch
       setUploadModalOpen(false);
+
       // 6. Afficher le message de succès
       setSnackbar({
         open: true,
@@ -903,12 +1120,14 @@ export default function DocumentsPage() {
     } finally {
       // 7. Désactiver les loaders à la fin (succès ou erreur)
       setIsLoadingFiles(false);
+
       setIsBatchUploading(false);
     }
   };
 
   const handleShare = () => {
     setShareModalOpen(false);
+
     setSnackbar({
       open: true,
       message: "Document partagé",
@@ -919,13 +1138,16 @@ export default function DocumentsPage() {
   const handleTeamShare = (doc: Document) => {
     // Convertir Document vers APIDocument
     const apiDoc: APIDocument = doc as any;
+
     setSelectedDocForTeamShare(apiDoc);
+
     setEnhancedShareModalOpen(true);
   };
 
   const handleTeamShareSuccess = () => {
     // Invalider le cache Redux
     dispatch(invalidateDocsCache());
+
     if (currentFolder) {
       dispatch(invalidateFolderDocumentsCache(currentFolder.id));
     }
@@ -935,25 +1157,33 @@ export default function DocumentsPage() {
       message: "✅ Document partagé avec succès",
       severity: "success",
     });
+
     setEnhancedShareModalOpen(false);
+
     refetch();
   };
 
   const handleCopyLink = (doc: Document) => {
     navigator.clipboard.writeText(`https://ngsa.com/docs/${doc.id}`);
+
     setSnackbar({ open: true, message: "Lien copié", severity: "success" });
   };
 
   // ============================================
+
   // COMPUTED STATS (based on actual documents)
+
   // ============================================
 
   // Calculate storage data by file type
   const storageData = React.useMemo(() => {
     const typeMap: Record<string, number> = {};
+
     documents.forEach((doc) => {
       const mimeType = doc.mimeType || doc.fileType || "other";
+
       let category = "Autres";
+
       if (mimeType.includes("pdf")) category = "PDF";
       else if (mimeType.includes("image")) category = "Images";
       else if (mimeType.includes("video")) category = "Vidéos";
@@ -966,6 +1196,7 @@ export default function DocumentsPage() {
     });
 
     const total = Object.values(typeMap).reduce((a, b) => a + b, 0) || 1;
+
     const colors = [
       "#3385F0",
       "#099F69",
@@ -985,18 +1216,23 @@ export default function DocumentsPage() {
   // Calculate category stats
   const categoryStats = React.useMemo(() => {
     const catMap: Record<string, number> = {};
+
     documents.forEach((doc) => {
       const cat = doc.category || "AUTRE";
+
       catMap[cat] = (catMap[cat] || 0) + 1;
     });
 
     return Object.entries(catMap)
+
       .map(([name, count]) => ({
         name,
         count,
         color: categoryColors[name] || "#77878F",
       }))
+
       .sort((a, b) => b.count - a.count)
+
       .slice(0, 5); // Top 5 categories
   }, [documents]);
 
@@ -1007,10 +1243,11 @@ export default function DocumentsPage() {
 
   // Storage info for sidebar (assuming 50GB total)
   const totalStorageBytes = 50 * 1024 * 1024 * 1024; // 50 GB
+
   const usagePercent = (totalStorageUsed / totalStorageBytes) * 100;
 
   // Stats cards
-  const stats = [
+  const stats: StatItem[] = [
     {
       label: "Total Documents",
       value: meta?.total?.toString() || documents.length.toString(),
@@ -1031,20 +1268,24 @@ export default function DocumentsPage() {
     },
     {
       label: "Partagés avec moi",
-      value: sharedCount?.toString() || "0",
+      value: String(userSharedMeta.total || 0),
       icon: <Share />,
       color: "#A641FA",
     },
   ];
 
   // ============================================
-  // DRAG & DROP HANDLERS
-  // ============================================
 
+  // DRAG & DROP HANDLERS
+
+  // ============================================
   const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
+
     e.stopPropagation();
+
     setDragCounter((prev) => prev + 1);
+
     if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
       setIsDraggingOver(true);
     }
@@ -1052,27 +1293,34 @@ export default function DocumentsPage() {
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
+
     e.stopPropagation();
+
     setDragCounter((prev) => {
       const newCounter = prev - 1;
+
       if (newCounter === 0) {
         setIsDraggingOver(false);
       }
+
       return newCounter;
     });
   }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
+
     e.stopPropagation();
   }, []);
-
 
   const handleDrop = useCallback(
     async (e: React.DragEvent) => {
       e.preventDefault();
+
       e.stopPropagation();
+
       setIsDraggingOver(false);
+
       setDragCounter(0);
 
       if (isBatchUploading) return;
@@ -1085,11 +1333,14 @@ export default function DocumentsPage() {
 
         for (let i = 0; i < items.length; i++) {
           const item = items[i];
+
           if (item.kind === "file") {
             const entry = item.webkitGetAsEntry();
+
             if (entry) {
               if (entry.isFile) {
                 const file = item.getAsFile();
+
                 if (file) {
                   files.push(file);
                 }
@@ -1098,11 +1349,13 @@ export default function DocumentsPage() {
                 const dirFiles = await readDirectoryEntry(
                   entry as FileSystemDirectoryEntry,
                 );
+
                 files.push(...dirFiles);
               }
             }
           }
         }
+
         return files;
       };
 
@@ -1111,6 +1364,7 @@ export default function DocumentsPage() {
         directoryEntry: FileSystemDirectoryEntry,
       ): Promise<File[]> => {
         const files: File[] = [];
+
         const reader = directoryEntry.createReader();
 
         const readEntries = async (): Promise<void> => {
@@ -1125,11 +1379,13 @@ export default function DocumentsPage() {
               const file = await new Promise<File>((resolve, reject) => {
                 (entry as FileSystemFileEntry).file(resolve, reject);
               });
+
               files.push(file);
             } else if (entry.isDirectory) {
               const dirFiles = await readDirectoryEntry(
                 entry as FileSystemDirectoryEntry,
               );
+
               files.push(...dirFiles);
             }
           }
@@ -1141,6 +1397,7 @@ export default function DocumentsPage() {
         };
 
         await readEntries();
+
         return files;
       };
 
@@ -1154,6 +1411,7 @@ export default function DocumentsPage() {
         if (allFiles.length === 0) return;
 
         setUploadFiles(allFiles);
+
         setUploadModalOpen(true);
       } finally {
         setIsLoadingFiles(false);
@@ -1163,15 +1421,17 @@ export default function DocumentsPage() {
   );
 
   // ============================================
-  // RENDER
-  // ============================================
 
+  // RENDER
+
+  // ============================================
   return (
     <PageTransition>
       <LoadingOverlay
         open={isLoadingFiles}
         message="Traitement des fichiers..."
       />
+
       <Box
         sx={{
           p: { xs: 2, md: 3 },
@@ -1185,6 +1445,7 @@ export default function DocumentsPage() {
         onDrop={handleDrop}
       >
         {/* Overlay de drag & drop */}
+
         {isDraggingOver && (
           <Box
             sx={{
@@ -1216,9 +1477,11 @@ export default function DocumentsPage() {
               <CloudUpload
                 sx={{ fontSize: 80, color: "primary.main", mb: 2 }}
               />
+
               <Typography variant="h4" sx={{ fontWeight: 600, mb: 1 }}>
                 Déposez vos fichiers ici
               </Typography>
+
               <Typography variant="body1" color="text.secondary">
                 {contentViewType === "folders"
                   ? `Les documents seront ajoutés au dossier : ${breadcrumbs.map((b) => b.name).join(" / ") || "Racine"}`
@@ -1227,18 +1490,287 @@ export default function DocumentsPage() {
             </Paper>
           </Box>
         )}
+
         {/* Header */}
+
         <FadeIn delay={0}>
           <PageHeader
             title="Gestion Électronique des Documents"
             description="Organisez, recherchez et partagez vos documents"
             actions={[
               {
-                label: "Suivi uploads",
-                icon: <CloudUpload />,
+                label: "suivi analyse IA",
+                icon: hasActiveBatch ? (
+                  <svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 100 100"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    {/* Tête du robot */}
+                    <rect
+                      x="25"
+                      y="20"
+                      width="50"
+                      height="40"
+                      rx="10"
+                      fill="#7c3aed"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="20;17;20"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                    {/* Antenne */}
+                    <line
+                      x1="50"
+                      y1="20"
+                      x2="50"
+                      y2="10"
+                      stroke="#7c3aed"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    >
+                      <animate
+                        attributeName="y1"
+                        values="20;17;20"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="y2"
+                        values="10;7;10"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                    </line>
+                    <circle cx="50" cy="8" r="4" fill="#f59e0b">
+                      <animate
+                        attributeName="cy"
+                        values="8;5;8"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="opacity"
+                        values="1;0.4;1"
+                        dur="0.8s"
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                    {/* Œil gauche */}
+                    <circle cx="38" cy="38" r="5" fill="white">
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                    <circle cx="38" cy="38" r="2.5" fill="#1e1b4b">
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="cx"
+                        values="38;40;36;38"
+                        dur="2.5s"
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                    {/* Œil droit */}
+                    <circle cx="62" cy="38" r="5" fill="white">
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                    <circle cx="62" cy="38" r="2.5" fill="#1e1b4b">
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="cx"
+                        values="62;64;60;62"
+                        dur="2.5s"
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                    {/* Bouche — barre de scan */}
+                    <rect
+                      x="35"
+                      y="48"
+                      width="30"
+                      height="4"
+                      rx="2"
+                      fill="#a78bfa"
+                      opacity="0.8"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="48;45;48"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="width"
+                        values="30;20;30"
+                        dur="1.2s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="x"
+                        values="35;40;35"
+                        dur="1.2s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                    {/* Corps */}
+                    <rect
+                      x="30"
+                      y="62"
+                      width="40"
+                      height="22"
+                      rx="6"
+                      fill="#7c3aed"
+                      opacity="0.85"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="62;59;62"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                    {/* Bras gauche — en mouvement */}
+                    <rect
+                      x="12"
+                      y="64"
+                      width="16"
+                      height="6"
+                      rx="3"
+                      fill="#7c3aed"
+                      opacity="0.7"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="64;61;64"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animateTransform
+                        attributeName="transform"
+                        type="rotate"
+                        values="-5 20 67;5 20 67;-5 20 67"
+                        dur="1s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                    {/* Bras droit — en mouvement */}
+                    <rect
+                      x="72"
+                      y="64"
+                      width="16"
+                      height="6"
+                      rx="3"
+                      fill="#7c3aed"
+                      opacity="0.7"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="64;61;64"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animateTransform
+                        attributeName="transform"
+                        type="rotate"
+                        values="5 80 67;-5 80 67;5 80 67"
+                        dur="1s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                    {/* Écran sur le corps — données qui défilent */}
+                    <rect
+                      x="37"
+                      y="66"
+                      width="26"
+                      height="14"
+                      rx="2"
+                      fill="#1e1b4b"
+                      opacity="0.6"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="66;63;66"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                    <rect
+                      x="40"
+                      y="69"
+                      width="12"
+                      height="2"
+                      rx="1"
+                      fill="#34d399"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="69;66;69"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="width"
+                        values="12;18;8;12"
+                        dur="0.9s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                    <rect
+                      x="40"
+                      y="73"
+                      width="18"
+                      height="2"
+                      rx="1"
+                      fill="#34d399"
+                      opacity="0.6"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="73;70;73"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="width"
+                        values="18;10;16;18"
+                        dur="0.7s"
+                        repeatCount="indefinite"
+                      />
+                    </rect>
+                  </svg>
+                ) : (
+                  <CloudUpload />
+                ),
                 variant: "outlined",
                 onClick: () => router.push("/ged/uploads"),
                 loading: false,
+                tooltip: hasActiveBatch
+                  ? "Analyse IA en cours — cliquez pour voir la progression"
+                  : "Voir le suivi des analyses IA de vos documents",
               },
               {
                 label: "Nouveau dossier",
@@ -1246,6 +1778,8 @@ export default function DocumentsPage() {
                 variant: "outlined",
                 onClick: handleCreateFolder,
                 loading: false,
+                tooltip:
+                  "Créer un nouveau dossier pour organiser vos documents",
               },
               {
                 label: "Importer",
@@ -1253,17 +1787,21 @@ export default function DocumentsPage() {
                 variant: "contained",
                 onClick: () => setUploadModalOpen(true),
                 loading: isLoadingFiles,
+                tooltip:
+                  "Importer un ou plusieurs documents depuis votre ordinateur",
               },
             ]}
           />
         </FadeIn>
 
         {/* Stats - Composant réutilisable */}
+
         <FullModeOnly animation="collapse">
           <DocumentsStats stats={stats} isLoading={isLoading} />
         </FullModeOnly>
 
         {/* Navigation contextuelle avec fil d'Ariane */}
+
         {contentViewType === "folders" && (
           <FadeIn delay={0.15}>
             <PageNavigation
@@ -1291,6 +1829,7 @@ export default function DocumentsPage() {
         )}
 
         {/* Main Content - Full width in Essential mode */}
+
         <FadeIn delay={0.2} direction="up">
           <Box
             sx={{
@@ -1302,8 +1841,10 @@ export default function DocumentsPage() {
             }}
           >
             {/* Documents List */}
-            <Paper sx={{ overflow: "hidden" }}>
+
+            <Paper sx={{ overflow: activeTab === 4 ? "visible" : "hidden" }}>
               {/* Toolbar - Composant réutilisable */}
+
               <DocumentsToolbar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
@@ -1320,8 +1861,10 @@ export default function DocumentsPage() {
               />
 
               {/* Affichage conditionnel : Dossiers ou Documents */}
+
               {contentViewType === "folders" ? (
                 /* Vue Dossiers + Documents (List ou Grid selon viewMode) */
+
                 viewMode === "grid" ? (
                   <FolderContentView
                     folders={folders}
@@ -1336,6 +1879,7 @@ export default function DocumentsPage() {
                     onDocumentShare={(doc) => handleTeamShare(doc as any)}
                     onDocumentDelete={(doc) => {
                       setSelectedDoc(doc as any);
+
                       setDeleteModalOpen(true);
                     }}
                     onDocumentMove={handleDocumentMove}
@@ -1358,6 +1902,7 @@ export default function DocumentsPage() {
                     onDocumentShare={(doc) => handleTeamShare(doc as any)}
                     onDocumentDelete={(doc) => {
                       setSelectedDoc(doc as any);
+
                       setDeleteModalOpen(true);
                     }}
                     onDocumentMove={handleDocumentMove}
@@ -1368,8 +1913,10 @@ export default function DocumentsPage() {
                 )
               ) : (
                 /* Vue Documents */
+
                 <>
                   {/* Tabs - Hidden in Essential mode */}
+
                   {!isEssential && (
                     <Box
                       sx={{
@@ -1382,31 +1929,125 @@ export default function DocumentsPage() {
                         value={activeTab}
                         onChange={(_, v) => setActiveTab(v)}
                       >
-                        <Tab label="Tous" />
-                        <Tab label="Récents" />
-                        <Tab label="Favoris" />
-                        <Tab label="Partagés" />
-                        <Tab label="Reçus par équipe" />
+                        <Tooltip
+                          title="Afficher tous vos documents"
+                          arrow
+                          placement="top"
+                        >
+                          <Tab label="Tous" />
+                        </Tooltip>
+
+                        <Tooltip
+                          title="Documents consultés ou modifiés récemment"
+                          arrow
+                          placement="top"
+                        >
+                          <Tab label="Récents" />
+                        </Tooltip>
+
+                        <Tooltip
+                          title="Documents marqués comme favoris"
+                          arrow
+                          placement="top"
+                        >
+                          <Tab label="Favoris" />
+                        </Tooltip>
+
+                        <Tooltip
+                          title="Documents partagés directement avec vous par d'autres utilisateurs"
+                          arrow
+                          placement="top"
+                        >
+                          <Tab
+                            label={
+                              <Badge
+                                badgeContent={unreadCountUserDocument}
+                                color="error"
+                                max={99}
+                                invisible={unreadCountUserDocument <= 0}
+                                overlap="rectangular"
+                                anchorOrigin={{
+                                  vertical: "top",
+                                  horizontal: "right",
+                                }}
+                                sx={{
+                                  "& .MuiBadge-badge": {
+                                    fontSize: "10px",
+                                    height: "18px",
+                                    minWidth: "18px",
+                                    padding: "0 6px",
+                                    fontWeight: 700,
+                                    borderRadius: "999px",
+                                    border: "2px solid",
+                                    borderColor: "background.paper",
+                                    boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+                                  },
+                                }}
+                              >
+                                <Box sx={{ px: 0.5 }}>
+                                  <span>Partagés</span>
+                                </Box>
+                              </Badge>
+                            }
+                          />
+                        </Tooltip>
+
+                        <Tooltip
+                          title="Documents partagés avec vos équipes"
+                          arrow
+                          placement="top"
+                        >
+                          <Tab
+                            label={
+                              <Badge
+                                badgeContent={unreadCountTeamDocument}
+                                color="error"
+                                max={99}
+                                invisible={unreadCountTeamDocument <= 0}
+                                overlap="rectangular"
+                                anchorOrigin={{
+                                  vertical: "top",
+                                  horizontal: "right",
+                                }}
+                                sx={{
+                                  "& .MuiBadge-badge": {
+                                    fontSize: "10px",
+                                    height: "18px",
+                                    minWidth: "18px",
+                                    padding: "0 6px",
+                                    fontWeight: 700,
+                                    borderRadius: "999px",
+                                    border: "2px solid",
+                                    borderColor: "background.paper",
+                                    boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+                                  },
+                                }}
+                              >
+                                <Box sx={{ px: 0.5 }}>
+                                  <span>Reçus par équipe</span>
+                                </Box>
+                              </Badge>
+                            }
+                          />
+                        </Tooltip>
                       </Tabs>
                     </Box>
                   )}
 
                   {/* Vue des partages d'équipes */}
+
                   {activeTab === 4 && token && companyId && (
                     <Box sx={{ p: 2 }}>
                       <TeamSharedDocumentsView
                         companyId={companyId}
                         token={token}
-                        onDocumentClick={(doc) => {
-                          const apiDoc: APIDocument = doc as any;
-                          setSelectedDoc(apiDoc as any);
-                          setViewModalOpen(true);
-                        }}
+                        onDocumentClick={handleDocumentTeamTableClick}
                       />
                     </Box>
                   )}
 
                   {/* Table ou Grid - Hidden when Team Shares tab is active */}
+
                   {activeTab !== 4 &&
                     (viewMode === "grid" ? (
                       <DocumentGridView
@@ -1418,6 +2059,7 @@ export default function DocumentsPage() {
                         onDocumentShare={(doc) => handleTeamShare(doc as any)}
                         onDocumentDelete={(doc) => {
                           setSelectedDoc(doc as any);
+
                           setDeleteModalOpen(true);
                         }}
                         onToggleFavorite={handleToggleStar}
@@ -1429,16 +2071,21 @@ export default function DocumentsPage() {
                         isLoading={displayedLoading}
                         isPaginating={isPaginating}
                         error={displayedError}
-                        pagination={activeTab === 3 ? undefined : meta}
+                        pagination={activeTab === 3 ? sharedPagination : meta}
                         onPageChange={(newPage) => {
                           setIsPaginating(true);
+
                           setPage(newPage);
+
                           setTimeout(() => setIsPaginating(false), 500);
                         }}
                         onRowsPerPageChange={(newRowsPerPage) => {
                           setIsPaginating(true);
+
                           setRowsPerPage(newRowsPerPage);
+
                           setPage(0);
+
                           setTimeout(() => setIsPaginating(false), 500);
                         }}
                         onSelectAll={handleSelectAll}
@@ -1455,6 +2102,7 @@ export default function DocumentsPage() {
             </Paper>
 
             {/* Sidebar - Hidden in Essential mode */}
+
             {!isEssential && (
               <DocumentSidebar
                 storageData={storageData}
@@ -1476,6 +2124,7 @@ export default function DocumentsPage() {
         </FadeIn>
 
         {/* Context Menu */}
+
         <DocumentContextMenu
           anchorEl={anchorEl}
           document={menuDoc}
@@ -1484,6 +2133,7 @@ export default function DocumentsPage() {
           onDownload={handleDownload}
           onEdit={(doc) => {
             setSelectedDoc(doc);
+
             setEditModalOpen(true);
           }}
           onShare={(doc) => {
@@ -1495,33 +2145,39 @@ export default function DocumentsPage() {
         />
 
         {/* View Modal */}
+
         <DocumentViewModal
           open={viewModalOpen}
           onClose={() => setViewModalOpen(false)}
           document={selectedDoc}
           onDownload={(doc) => {
             handleDownload(doc);
+
             setViewModalOpen(false);
           }}
           onShare={(doc) => {
             setViewModalOpen(false);
+
             handleTeamShare(doc);
           }}
           onEdit={(doc) => {
             setViewModalOpen(false);
+
             setSelectedDoc(doc);
+
             setEditModalOpen(true);
           }}
         />
 
         {/* Upload Modal */}
+
         <DocumentUploadModal
           open={uploadModalOpen}
           onClose={() => setUploadModalOpen(false)}
           onSubmit={handleUpload}
           onQuickShareSubmit={handleQuickShare}
           categories={categoryOptions}
-          availableUsers={users.map(formatUserForDisplay)}
+          availableUsers={users?.map(formatUserForDisplay)}
           sourceTypes={sourceTypeOptions}
           plans={planOptions}
           isUploading={isUploading || isBatchUploading}
@@ -1529,6 +2185,7 @@ export default function DocumentsPage() {
         />
 
         {/* Share Modal - Ancien système */}
+
         <DocumentShareModal
           open={shareModalOpen}
           onClose={() => setShareModalOpen(false)}
@@ -1541,6 +2198,18 @@ export default function DocumentsPage() {
           }}
           onShareWithUsers={async (data) => {
             await shareWithUsers(data);
+
+            // Invalider le cache Redux
+            dispatch(invalidateDocsCache());
+
+            if (currentFolder) {
+              dispatch(invalidateFolderDocumentsCache(currentFolder.id));
+            }
+
+            // Rafraîchir les listes ("Tous" + "Partagés")
+            await refetch();
+
+            await refetchShared();
           }}
           onDeletePermission={async (permissionId) => {
             try {
@@ -1548,11 +2217,13 @@ export default function DocumentsPage() {
 
               // Invalider le cache Redux
               dispatch(invalidateDocsCache());
+
               if (currentFolder) {
                 dispatch(invalidateFolderDocumentsCache(currentFolder.id));
               }
 
               await refetch();
+
               setSnackbar({
                 open: true,
                 message: "Accès révoqué avec succès",
@@ -1566,17 +2237,19 @@ export default function DocumentsPage() {
               });
             }
           }}
-          availableUsers={users.map(formatUserForDisplay)}
+          availableUsers={users?.map(formatUserForDisplay)}
           isLoading={isCreatingShareLink}
           isLoadingUsers={isLoadingUsers}
         />
 
         {/* Enhanced Share Modal - Nouveau système avec équipes */}
+
         {selectedDocForTeamShare && token && companyId && (
           <EnhancedDocumentShareModal
             open={enhancedShareModalOpen}
             onClose={() => {
               setEnhancedShareModalOpen(false);
+
               setSelectedDocForTeamShare(null);
             }}
             document={selectedDocForTeamShare}
@@ -1593,6 +2266,7 @@ export default function DocumentsPage() {
         )}
 
         {/* Edit Modal */}
+
         <DocumentEditModal
           open={editModalOpen}
           document={selectedDoc}
@@ -1600,11 +2274,13 @@ export default function DocumentsPage() {
           onSuccess={() => {
             // Invalider le cache Redux
             dispatch(invalidateDocsCache());
+
             if (currentFolder) {
               dispatch(invalidateFolderDocumentsCache(currentFolder.id));
             }
 
             refetch();
+
             setSnackbar({
               open: true,
               message: "Document modifié avec succès",
@@ -1614,6 +2290,7 @@ export default function DocumentsPage() {
         />
 
         {/* Delete Confirmation */}
+
         <ConfirmDialog
           open={deleteModalOpen}
           title="Confirmer la suppression"
@@ -1629,16 +2306,20 @@ export default function DocumentsPage() {
           onConfirm={folderToDelete ? handleConfirmDeleteFolder : handleDelete}
           onCancel={() => {
             setDeleteModalOpen(false);
+
             setFolderToDelete(null);
           }}
         />
 
         {/* Folder Form Modal (Create/Edit) */}
+
         <FolderFormModal
           open={folderFormModalOpen}
           onClose={() => {
             setFolderFormModalOpen(false);
+
             setSelectedFolder(null);
+
             setParentFolderForCreation(null);
           }}
           onSubmit={handleSubmitFolder}
@@ -1649,6 +2330,7 @@ export default function DocumentsPage() {
         />
 
         {/* Rename Modal */}
+
         <Dialog
           open={renameModalOpen}
           onClose={() => setRenameModalOpen(false)}
@@ -1665,10 +2347,14 @@ export default function DocumentsPage() {
             <Box component="span" sx={{ fontWeight: 600 }}>
               Renommer
             </Box>
-            <IconButton onClick={() => setRenameModalOpen(false)}>
-              <Close />
-            </IconButton>
+
+            <Tooltip title="Fermer" arrow>
+              <IconButton onClick={() => setRenameModalOpen(false)}>
+                <Close />
+              </IconButton>
+            </Tooltip>
           </DialogTitle>
+
           <DialogContent dividers>
             <TextField
               label="Nouveau nom"
@@ -1679,23 +2365,31 @@ export default function DocumentsPage() {
               sx={{ mt: 1 }}
             />
           </DialogContent>
+
           <DialogActions sx={{ px: 3, py: 2 }}>
-            <Button onClick={() => setRenameModalOpen(false)}>Annuler</Button>
-            <Button
-              variant="contained"
-              onClick={handleRename}
-              disabled={!newDocName}
-            >
-              Renommer
-            </Button>
+            <Tooltip title="Annuler le renommage" arrow>
+              <Button onClick={() => setRenameModalOpen(false)}>Annuler</Button>
+            </Tooltip>
+
+            <Tooltip title="Confirmer le nouveau nom du document" arrow>
+              <Button
+                variant="contained"
+                onClick={handleRename}
+                disabled={!newDocName}
+              >
+                Renommer
+              </Button>
+            </Tooltip>
           </DialogActions>
         </Dialog>
 
         {/* Move to Folder Modal */}
+
         <MoveToFolderModal
           open={moveModalOpen}
           onClose={() => {
             setMoveModalOpen(false);
+
             setDocumentsToMove([]);
           }}
           onConfirm={handleMoveConfirm}
@@ -1705,6 +2399,7 @@ export default function DocumentsPage() {
         />
 
         {/* Filter Modal - Advanced GED Filters */}
+
         <Dialog
           open={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
@@ -1722,6 +2417,7 @@ export default function DocumentsPage() {
               <Box component="span" sx={{ fontWeight: 600 }}>
                 Filtres avancés
               </Box>
+
               {activeFiltersCount > 0 && (
                 <Chip
                   size="small"
@@ -1731,15 +2427,21 @@ export default function DocumentsPage() {
                 />
               )}
             </Box>
-            <IconButton onClick={() => setFilterModalOpen(false)}>
-              <Close />
-            </IconButton>
+
+            <Tooltip title="Fermer les filtres" arrow>
+              <IconButton onClick={() => setFilterModalOpen(false)}>
+                <Close />
+              </IconButton>
+            </Tooltip>
           </DialogTitle>
+
           <DialogContent dividers>
             <Stack spacing={3} sx={{ pt: 1 }}>
               {/* Catégories - Choix multiple */}
+
               <FormControl fullWidth size="small">
                 <InputLabel>Catégories</InputLabel>
+
                 <Select
                   multiple
                   value={filterCategories}
@@ -1773,6 +2475,7 @@ export default function DocumentsPage() {
                         checked={filterCategories.indexOf(cat) > -1}
                         size="small"
                       />
+
                       <ListItemText primary={cat} />
                     </MenuItem>
                   ))}
@@ -1780,14 +2483,17 @@ export default function DocumentsPage() {
               </FormControl>
 
               {/* Année de contenu */}
+
               <FormControl fullWidth size="small">
                 <InputLabel>Année de publication</InputLabel>
+
                 <Select
                   value={filterYear}
                   onChange={(e) => setFilterYear(e.target.value as number | "")}
                   label="Année de publication"
                 >
                   <MenuItem value="">Toutes les années</MenuItem>
+
                   {yearOptions.map((year) => (
                     <MenuItem key={year} value={year}>
                       {year}
@@ -1797,6 +2503,7 @@ export default function DocumentsPage() {
               </FormControl>
 
               {/* Tags - Autocomplete multiple */}
+
               <Autocomplete
                 multiple
                 freeSolo
@@ -1825,6 +2532,7 @@ export default function DocumentsPage() {
               />
 
               {/* Auteur */}
+
               <Autocomplete
                 options={mockAuthors}
                 getOptionLabel={(option) => option.name}
@@ -1841,6 +2549,7 @@ export default function DocumentsPage() {
               />
 
               {/* Entreprise concernée */}
+
               <Autocomplete
                 options={mockCompanies}
                 getOptionLabel={(option) => option.name}
@@ -1859,6 +2568,7 @@ export default function DocumentsPage() {
               />
 
               {/* Feuilles de route - Choix multiple */}
+
               <Autocomplete
                 multiple
                 options={mockRoadmaps}
@@ -1891,8 +2601,10 @@ export default function DocumentsPage() {
               />
 
               {/* Extensions de fichier - Choix multiple */}
+
               <FormControl fullWidth size="small">
                 <InputLabel>Extensions de fichier</InputLabel>
+
                 <Select
                   multiple
                   value={filterExtensions}
@@ -1910,6 +2622,7 @@ export default function DocumentsPage() {
                         const ext = extensionOptions.find(
                           (e) => e.value === value,
                         );
+
                         return (
                           <Chip
                             key={value}
@@ -1927,6 +2640,7 @@ export default function DocumentsPage() {
                         checked={filterExtensions.indexOf(ext.value) > -1}
                         size="small"
                       />
+
                       <ListItemText primary={ext.label} />
                     </MenuItem>
                   ))}
@@ -1934,6 +2648,7 @@ export default function DocumentsPage() {
               </FormControl>
 
               {/* Séparateur pour le tri */}
+
               <Box
                 sx={{
                   borderTop: "1px solid",
@@ -1949,6 +2664,7 @@ export default function DocumentsPage() {
                 >
                   Options de tri
                 </Typography>
+
                 <Box
                   sx={{
                     display: "grid",
@@ -1958,6 +2674,7 @@ export default function DocumentsPage() {
                 >
                   <FormControl fullWidth size="small">
                     <InputLabel>Trier par</InputLabel>
+
                     <Select
                       label="Trier par"
                       value={sortBy}
@@ -1966,15 +2683,20 @@ export default function DocumentsPage() {
                       }
                     >
                       <MenuItem value="createdAt">Date de création</MenuItem>
+
                       <MenuItem value="updatedAt">
                         Date de modification
                       </MenuItem>
+
                       <MenuItem value="fileName">Nom</MenuItem>
+
                       <MenuItem value="fileSize">Taille</MenuItem>
                     </Select>
                   </FormControl>
+
                   <FormControl fullWidth size="small">
                     <InputLabel>Ordre</InputLabel>
+
                     <Select
                       label="Ordre"
                       value={sortDirection}
@@ -1983,6 +2705,7 @@ export default function DocumentsPage() {
                       }
                     >
                       <MenuItem value="DESC">Décroissant</MenuItem>
+
                       <MenuItem value="ASC">Croissant</MenuItem>
                     </Select>
                   </FormControl>
@@ -1990,40 +2713,68 @@ export default function DocumentsPage() {
               </Box>
             </Stack>
           </DialogContent>
+
           <DialogActions sx={{ px: 3, py: 2, justifyContent: "space-between" }}>
-            <Button
-              color="inherit"
-              onClick={() => {
-                setFilterCategories([]);
-                setFilterYear("");
-                setFilterTags([]);
-                setFilterAuthor("");
-                setFilterCompany("");
-                setFilterRoadmaps([]);
-                setFilterExtensions([]);
-                setSortBy("createdAt");
-                setSortDirection("DESC");
-                setPage(0);
-              }}
+            <Tooltip
+              title="Supprimer tous les filtres et revenir aux paramètres par défaut"
+              arrow
             >
-              Réinitialiser tout
-            </Button>
-            <Box sx={{ display: "flex", gap: 1 }}>
-              <Button onClick={() => setFilterModalOpen(false)}>Annuler</Button>
               <Button
-                variant="contained"
+                color="inherit"
                 onClick={() => {
+                  setFilterCategories([]);
+
+                  setFilterYear("");
+
+                  setFilterTags([]);
+
+                  setFilterAuthor("");
+
+                  setFilterCompany("");
+
+                  setFilterRoadmaps([]);
+
+                  setFilterExtensions([]);
+
+                  setSortBy("createdAt");
+
+                  setSortDirection("DESC");
+
                   setPage(0);
-                  setFilterModalOpen(false);
                 }}
               >
-                Appliquer les filtres
+                Réinitialiser tout
               </Button>
+            </Tooltip>
+
+            <Box sx={{ display: "flex", gap: 1 }}>
+              <Tooltip title="Fermer sans appliquer les modifications" arrow>
+                <Button onClick={() => setFilterModalOpen(false)}>
+                  Annuler
+                </Button>
+              </Tooltip>
+
+              <Tooltip
+                title="Appliquer les filtres sélectionnés à la liste de documents"
+                arrow
+              >
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    setPage(0);
+
+                    setFilterModalOpen(false);
+                  }}
+                >
+                  Appliquer les filtres
+                </Button>
+              </Tooltip>
             </Box>
           </DialogActions>
         </Dialog>
 
         {/* Snackbar */}
+
         <Snackbar
           open={snackbar.open}
           autoHideDuration={4000}
@@ -2039,6 +2790,7 @@ export default function DocumentsPage() {
         </Snackbar>
 
         {/* Document Preview Dialog */}
+
         <Dialog
           open={previewModalOpen}
           onClose={() => setPreviewModalOpen(false)}
@@ -2077,6 +2829,7 @@ export default function DocumentsPage() {
         </Dialog>
 
         {/* Loader */}
+
         {isLoadingFiles && (
           <motion.div
             initial={{ opacity: 0 }}

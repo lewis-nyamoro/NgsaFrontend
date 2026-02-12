@@ -3,12 +3,30 @@
  * Hook for managing documents with React Query
  */
 
-'use client';
+"use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { documentService } from '../services/documentService';
-import { Document, DocumentsQueryParams, PaginationMeta, UploadDocumentRequest, CreateShareLinkRequest, ShareLinkResponse, ShareWithUsersRequest, ShareWithUsersResponse, SharedDocumentsResponse, QuickShareDocumentRequest } from '../types';
-import { QUERY_KEYS } from '@/core/constants';
+import { useEffect, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { documentService } from "../services/documentService";
+import {
+  Document,
+  DocumentsQueryParams,
+  PaginationMeta,
+  UploadDocumentRequest,
+  CreateShareLinkRequest,
+  ShareLinkResponse,
+  ShareWithUsersRequest,
+  ShareWithUsersResponse,
+  SharedDocumentsResponse,
+  QuickShareDocumentRequest,
+} from "../types";
+import { QUERY_KEYS } from "@/core/constants";
+import { useAppDispatch } from "@/store/hooks";
+import {
+  setUserSharedDocuments,
+  setUserSharedError,
+  setUserSharedLoading,
+} from "@/store/slices/sharedDocumentsSlice";
 
 // ============================================
 // HOOK
@@ -30,12 +48,13 @@ export function useDocuments(params?: DocumentsQueryParams) {
     error,
     refetch,
   } = useQuery({
-    queryKey: [...QUERY_KEYS.documents, params],
+    queryKey: [...QUERY_KEYS.documentsList, params],
     queryFn: () => documentService.getDocuments(params),
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 2, // Retry 2 fois en cas d'échec
     retryDelay: 1000, // Attendre 1s entre les retries
     refetchOnWindowFocus: false, // Éviter les refetch au focus
+    refetchOnMount: "always",
   });
 
   /**
@@ -43,11 +62,8 @@ export function useDocuments(params?: DocumentsQueryParams) {
    * DISABLED: L'endpoint /recent n'existe pas sur le backend (404)
    * Les documents récents sont calculés côté client à partir de la liste principale
    */
-  const {
-    data: recentDocuments,
-    isLoading: isLoadingRecent,
-  } = useQuery({
-    queryKey: [...QUERY_KEYS.documents, 'recent'],
+  const { data: recentDocuments, isLoading: isLoadingRecent } = useQuery({
+    queryKey: [...QUERY_KEYS.documentsRecent],
     queryFn: () => documentService.getRecentDocuments(),
     staleTime: 2 * 60 * 1000,
     enabled: false, // Désactivé - endpoint non disponible
@@ -58,11 +74,8 @@ export function useDocuments(params?: DocumentsQueryParams) {
    * DISABLED: L'endpoint /favorites n'existe pas sur le backend (404)
    * Les favoris sont calculés côté client à partir de la liste principale
    */
-  const {
-    data: favoriteDocuments,
-    isLoading: isLoadingFavorites,
-  } = useQuery({
-    queryKey: [...QUERY_KEYS.documents, 'favorites'],
+  const { data: favoriteDocuments, isLoading: isLoadingFavorites } = useQuery({
+    queryKey: [...QUERY_KEYS.documentsFavorites],
     queryFn: () => documentService.getFavoriteDocuments(),
     staleTime: 5 * 60 * 1000,
     enabled: false, // Désactivé - endpoint non disponible
@@ -76,22 +89,23 @@ export function useDocuments(params?: DocumentsQueryParams) {
    * Upload document
    */
   const uploadMutation = useMutation({
-    mutationFn: (data: UploadDocumentRequest) => documentService.uploadDocument(data),
+    mutationFn: (data: UploadDocumentRequest) =>
+      documentService.uploadDocument(data),
     onSuccess: () => {
       // Invalidate all document queries to refetch
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documents });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documentsList });
     },
   });
 
-  
   /**
    * Quick-share document
    */
   const quickShareMutation = useMutation({
-    mutationFn: (data: QuickShareDocumentRequest) => documentService.quickShareDocument(data),
+    mutationFn: (data: QuickShareDocumentRequest) =>
+      documentService.quickShareDocument(data),
     onSuccess: () => {
-      // Invalidate all document queries to refetch
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documents });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documentsShared });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documentsTeamShared });
     },
   });
 
@@ -101,7 +115,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => documentService.deleteDocument(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documents });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documentsList });
     },
   });
 
@@ -111,7 +125,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
   const toggleFavoriteMutation = useMutation({
     mutationFn: (id: string) => documentService.toggleFavorite(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documents });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documentsList });
     },
   });
 
@@ -121,7 +135,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
   const moveToTrashMutation = useMutation({
     mutationFn: (id: string) => documentService.moveToTrash(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documents });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documentsList });
     },
   });
 
@@ -129,7 +143,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
    * Create share link
    */
   const createShareLinkMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data?: CreateShareLinkRequest }) => 
+    mutationFn: ({ id, data }: { id: string; data?: CreateShareLinkRequest }) =>
       documentService.createShareLink(id, data),
   });
 
@@ -137,7 +151,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
    * Share with users
    */
   const shareWithUsersMutation = useMutation({
-    mutationFn: (data: ShareWithUsersRequest) => 
+    mutationFn: (data: ShareWithUsersRequest) =>
       documentService.shareWithUsers(data),
   });
 
@@ -147,23 +161,143 @@ export function useDocuments(params?: DocumentsQueryParams) {
   const downloadDocument = async (id: string, filename: string) => {
     try {
       const blob = await documentService.downloadDocument(id);
-      
+
       // Create download link
       const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
       link.download = filename;
       document.body.appendChild(link);
       link.click();
-      
+
       // Cleanup
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('Error downloading document:', error);
+      console.error("Error downloading document:", error);
       throw error;
     }
   };
+
+  /**
+   * Mark document as seen (mutation avec mise à jour optimiste)
+   */
+  const markAsSeenMutation = useMutation({
+    mutationFn: (id: string) => documentService.markAsSeen(id),
+    onMutate: async (id: string) => {
+      // Annuler les requêtes en cours pour éviter les conflits
+      await queryClient.cancelQueries({
+        queryKey: [...QUERY_KEYS.documentsList, params],
+      });
+
+      // Sauvegarder l'état précédent pour rollback en cas d'erreur
+      const previousData = queryClient.getQueryData([
+        ...QUERY_KEYS.documentsList,
+        params,
+      ]);
+
+      // Mise à jour optimiste du cache
+      queryClient.setQueryData(
+        [...QUERY_KEYS.documentsList, params],
+        (old: any) => {
+          if (!old) return old;
+
+          // Si c'est un tableau de documents
+          if (Array.isArray(old)) {
+            return old.map((doc: Document) =>
+              doc.id === id ? { ...doc, isNew: false, isRead: true } : doc,
+            );
+          }
+
+          // Si c'est une réponse paginée avec content
+          if (old.content && Array.isArray(old.content)) {
+            return {
+              ...old,
+              content: old.content.map((doc: Document) =>
+                doc.id === id ? { ...doc, isNew: false, isRead: true } : doc,
+              ),
+            };
+          }
+
+          return old;
+        },
+      );
+
+      return { previousData };
+    },
+    onError: (err, id, context: any) => {
+      // Rollback en cas d'erreur
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          [...QUERY_KEYS.documentsList, params],
+          context.previousData,
+        );
+      }
+      console.error("error on markAsSeen", err);
+    },
+    onSettled: () => {
+      // Refetch pour s'assurer que les données sont à jour
+      queryClient.invalidateQueries({
+        queryKey: [...QUERY_KEYS.documentsList, params],
+      });
+    },
+  });
+
+  /**
+   * Mark document as read (mutation avec mise à jour optimiste)
+   */
+  const markDocumentAsReadMutation = useMutation({
+    mutationFn: (id: string) => documentService.markAsRead(id),
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({
+        queryKey: [...QUERY_KEYS.documentsList, params],
+      });
+      const previousData = queryClient.getQueryData([
+        ...QUERY_KEYS.documentsList,
+        params,
+      ]);
+
+      queryClient.setQueryData(
+        [...QUERY_KEYS.documentsList, params],
+        (old: any) => {
+          if (!old) return old;
+
+          if (Array.isArray(old)) {
+            return old.map((doc: Document) =>
+              doc.id === id ? { ...doc, isNew: false, isRead: true } : doc,
+            );
+          }
+
+          if (old.content && Array.isArray(old.content)) {
+            return {
+              ...old,
+              content: old.content.map((doc: Document) =>
+                doc.id === id ? { ...doc, isNew: false, isRead: true } : doc,
+              ),
+            };
+          }
+
+          return old;
+        },
+      );
+
+      return { previousData };
+    },
+    onError: (err, id, context: any) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          [...QUERY_KEYS.documentsList, params],
+          context.previousData,
+        );
+      }
+      console.error("error on markDocumentAsRead", err);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: [...QUERY_KEYS.documentsList, params],
+      });
+    },
+  });
 
   // ============================================
   // RETURN
@@ -173,13 +307,16 @@ export function useDocuments(params?: DocumentsQueryParams) {
   const extractDocuments = (data: unknown): Document[] => {
     if (!data) return [];
     if (Array.isArray(data)) return data;
-    if (typeof data === 'object' && data !== null) {
+    if (typeof data === "object" && data !== null) {
       // Format Spring Boot: { content: [...], page, size, totalElements, ... }
-      if ('content' in data && Array.isArray((data as { content: unknown }).content)) {
+      if (
+        "content" in data &&
+        Array.isArray((data as { content: unknown }).content)
+      ) {
         return (data as { content: Document[] }).content;
       }
       // Format alternatif: { data: [...] }
-      if ('data' in data && Array.isArray((data as { data: unknown }).data)) {
+      if ("data" in data && Array.isArray((data as { data: unknown }).data)) {
         return (data as { data: Document[] }).data;
       }
     }
@@ -198,16 +335,16 @@ export function useDocuments(params?: DocumentsQueryParams) {
     };
 
     if (!data) return defaultMeta;
-    
+
     if (Array.isArray(data)) {
       return { ...defaultMeta, total: data.length };
     }
-    
-    if (typeof data === 'object' && data !== null && 'totalElements' in data) {
-      const paginated = data as { 
-        totalElements?: number; 
-        page?: number; 
-        size?: number; 
+
+    if (typeof data === "object" && data !== null && "totalElements" in data) {
+      const paginated = data as {
+        totalElements?: number;
+        page?: number;
+        size?: number;
         totalPages?: number;
         hasNext?: boolean;
         hasPrevious?: boolean;
@@ -221,7 +358,7 @@ export function useDocuments(params?: DocumentsQueryParams) {
         hasPrevious: paginated.hasPrevious || false,
       };
     }
-    
+
     return defaultMeta;
   };
 
@@ -256,14 +393,20 @@ export function useDocuments(params?: DocumentsQueryParams) {
     downloadDocument,
     createShareLink: createShareLinkMutation.mutateAsync,
     shareWithUsers: shareWithUsersMutation.mutateAsync,
+    markAsSeen: markAsSeenMutation.mutateAsync,
+    markDocumentAsRead: markDocumentAsReadMutation.mutateAsync,
 
     // Mutation states
     uploadError: uploadMutation.error,
     deleteError: deleteMutation.error,
     isCreatingShareLink: createShareLinkMutation.isPending,
-    shareLinkData: createShareLinkMutation.data as ShareLinkResponse | undefined,
+    shareLinkData: createShareLinkMutation.data as
+      | ShareLinkResponse
+      | undefined,
     isSharingWithUsers: shareWithUsersMutation.isPending,
-    shareWithUsersData: shareWithUsersMutation.data as ShareWithUsersResponse | undefined,
+    shareWithUsersData: shareWithUsersMutation.data as
+      | ShareWithUsersResponse
+      | undefined,
   };
 }
 
@@ -288,15 +431,73 @@ export function useDocument(id: string) {
  * Hook for documents shared with current user
  */
 export function useSharedDocuments() {
+  return useSharedDocumentsPaginated({});
+}
+
+export function useSharedDocumentsPaginated(params: { page?: number; size?: number }) {
+  const dispatch = useAppDispatch();
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [...QUERY_KEYS.documents, 'shared'],
-    queryFn: () => documentService.getSharedDocuments(),
+    queryKey: [...QUERY_KEYS.documentsShared, params],
+    queryFn: () => documentService.getSharedDocuments(params),
   });
 
+  const documents: Document[] = useMemo(() => {
+    return (data?.documents || []).map((d) => {
+      const isRead = typeof d.isRead === "boolean" ? d.isRead : false;
+      const isNew = typeof d.isNew === "boolean" ? d.isNew : !isRead;
+      return { ...d, isRead, isNew };
+    });
+  }, [data]);
+
+  const pagination: PaginationMeta = useMemo(() => {
+    const page = data?.page ?? params.page ?? 0;
+    const size = data?.size ?? params.size ?? documents.length;
+    const totalPages = data?.totalPages ?? 1;
+    const total = data?.total ?? data?.count ?? documents.length;
+
+    return {
+      total,
+      page,
+      limit: size,
+      totalPages,
+      hasNext: page + 1 < totalPages,
+      hasPrevious: page > 0,
+    };
+  }, [data, params.page, params.size, documents.length]);
+
+  useEffect(() => {
+    dispatch(setUserSharedLoading(isLoading));
+  }, [dispatch, isLoading]);
+
+  useEffect(() => {
+    dispatch(setUserSharedError(error ? (error as any).message ?? String(error) : null));
+  }, [dispatch, error]);
+
+  useEffect(() => {
+    if (!data) return;
+
+    dispatch(
+      setUserSharedDocuments({
+        documents,
+        meta: pagination,
+        unreadCountUserDocument:
+          (data as any)?.unreadCountUserDocument ?? (data as any)?.unreadCount ?? 0,
+      }),
+    );
+  }, [dispatch, data, documents, pagination]);
+
   return {
-    documents: data?.documents || [],
     count: data?.count || 0,
+    documents,
+    message: data?.message,
+    page: data?.page,
+    size: data?.size,
+    success: data?.success,
+    total: data?.total,
+    totalPages: data?.totalPages,
+    unreadCountUserDocument: (data as any)?.unreadCount ?? (data as any)?.unreadCountUserDocument,
     userId: data?.userId,
+    pagination,
     isLoading,
     error,
     refetch,

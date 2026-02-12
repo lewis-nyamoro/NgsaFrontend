@@ -133,8 +133,13 @@ export const QUERY_KEYS = {
   dashboardStats: ['dashboard', 'stats'],
   dashboardHealth: ['dashboard', 'health'],
   
-  // Documents
+  // Documents — clés hiérarchiques pour invalidation ciblée
   documents: ['documents'],
+  documentsList: ['documents', 'list'],
+  documentsShared: ['documents', 'shared'],
+  documentsTeamShared: ['documents', 'team-shared'],
+  documentsRecent: ['documents', 'recent'],
+  documentsFavorites: ['documents', 'favorites'],
   document: (id: string) => ['documents', id],
   
   // Courriers

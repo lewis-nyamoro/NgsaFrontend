@@ -69,6 +69,9 @@ export const API_ENDPOINTS = {
     recent: `${BASE.documents}/recent`,
     favorites: `${BASE.documents}/favorites`,
     trash: `${BASE.documents}/trash`,
+    markAsSeen : (id: string) => `${BASE.documents}/${id}/mark-as-seen`,
+    markAsRead : (id: string) => `${BASE.documents}/${id}/mark-as-read`,
+    sharedByTeam: `${BASE.documents}/user/shared-by-teams`,
   },
 
   // Upload batch tracking

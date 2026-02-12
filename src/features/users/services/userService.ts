@@ -5,7 +5,7 @@
 
 import { api } from '@/core/api';
 import { API_ENDPOINTS } from '@/core/api/endpoints';
-import { User } from '../types';
+import { User, UsersResponse } from '../types';
 
 // ============================================
 // USER SERVICE
@@ -17,8 +17,18 @@ export const userService = {
    * GET /NyamoroAI/api/users
    */
   async getUsers(): Promise<User[]> {
-    const response = await api.get<User[]>(API_ENDPOINTS.users.list);
-    return response.data;
+    const response = await api.get<User[] | UsersResponse>(API_ENDPOINTS.users.list);
+    const data = response.data;
+
+    if (Array.isArray(data)) {
+      return data;
+    }
+
+    if (data && typeof data === 'object' && Array.isArray((data as UsersResponse).users)) {
+      return (data as UsersResponse).users;
+    }
+
+    return [];
   },
 
   /**

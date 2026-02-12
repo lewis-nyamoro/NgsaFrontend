@@ -3,14 +3,13 @@
  * Service pour la gestion du partage de documents (utilisateurs, équipes, départements)
  */
 
-import { TeamShareResponse, TeamsResponse, Document, Team, User } from '@/types/document';
+import { TeamShareResponse, TeamsResponse, Document, User, SharePermission } from '@/features/documents/types';
+import { ShareConfig } from '@/types/share';
+import { API_ENDPOINTS } from '@/core/api/endpoints';
+import { api } from '@/core/api/client';
+
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/NyamoroAI/api';
-
-interface ShareConfig {
-  companyId: string;
-  token: string;
-}
 
 /**
  * Récupère les documents partagés avec une équipe
@@ -79,7 +78,10 @@ export async function shareDocumentWithTeams(
   if (!response.ok) {
     const errorText = await response.text();
     console.error('Erreur de partage:', errorText);
-    throw new Error(`Erreur lors du partage: ${response.status} ${response.statusText}`);
+    const error = new Error(`Erreur lors du partage: ${response.status} ${response.statusText}`) as any;
+    error.status = response.status;
+    error.response = { status: response.status, statusText: response.statusText };
+    throw error;
   }
 
   return response.json();
@@ -107,21 +109,32 @@ export async function shareDocumentWithTeam(
 export async function shareDocumentWithUser(
   documentId: string,
   userId: string,
-  config: ShareConfig
+  config: ShareConfig,
+  permissionLevel: string = 'VIEW',
+  message?: string
 ): Promise<{ success: boolean; message: string }> {
   const response = await fetch(
-    `${API_BASE_URL}/documents/${documentId}/share/user/${userId}?companyId=${config.companyId}`,
+    `${API_BASE_URL}/documents/share`,
     {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${config.token}`,
         'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        userIds: [parseInt(userId)],
+        permissionLevel: permissionLevel,
+        message: message || '',
+        documentId: documentId,
+      }),
     }
   );
 
   if (!response.ok) {
-    throw new Error(`Erreur lors du partage: ${response.statusText}`);
+    const error = new Error(`Erreur lors du partage: ${response.statusText}`) as any;
+    error.status = response.status;
+    error.response = { status: response.status, statusText: response.statusText };
+    throw error;
   }
 
   return response.json();
@@ -147,7 +160,10 @@ export async function shareDocumentWithDepartment(
   );
 
   if (!response.ok) {
-    throw new Error(`Erreur lors du partage: ${response.statusText}`);
+    const error = new Error(`Erreur lors du partage: ${response.statusText}`) as any;
+    error.status = response.status;
+    error.response = { status: response.status, statusText: response.statusText };
+    throw error;
   }
 
   return response.json();
@@ -173,7 +189,10 @@ export async function unshareDocumentWithTeam(
   );
 
   if (!response.ok) {
-    throw new Error(`Erreur lors de la suppression du partage: ${response.statusText}`);
+    const error = new Error(`Erreur lors de la suppression du partage: ${response.statusText}`) as any;
+    error.status = response.status;
+    error.response = { status: response.status, statusText: response.statusText };
+    throw error;
   }
 
   return response.json();
@@ -218,12 +237,12 @@ export async function getAvailableUsers(config: ShareConfig): Promise<User[]> {
         'Content-Type': 'application/json',
       },
     }
-  );
+  );  
 
   if (!response.ok) {
     throw new Error(`Erreur lors de la récupération des utilisateurs: ${response.statusText}`);
   }
-
+  
   return response.json();
 }
 
@@ -246,9 +265,15 @@ export interface TeamSharedDocument extends Document {
  * Réponse des documents reçus via les équipes de l'utilisateur
  */
 export interface ReceivedByTeamResponse {
-  success: boolean;
+  total: number;
+  size: number;
   documents: TeamSharedDocument[];
-  totalDocuments: number;
+  success: boolean;
+  count: number;
+  totalPages: number;
+  unreadCountTeamsDocument: number;
+  page: number;
+  userId: number;
 }
 
 /**
@@ -256,22 +281,19 @@ export interface ReceivedByTeamResponse {
  * Endpoint: GET /documents/share/shared-by-teams
  */
 export async function getDocumentsReceivedByTeams(
-  config: ShareConfig
+  config: ShareConfig,
+  params?: { page?: number; size?: number }
 ): Promise<ReceivedByTeamResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/documents/user/shared-by-teams?companyId=${config.companyId}`,
-    {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${config.token}`,
-        'Content-Type': 'application/json',
-      },
-    }
-  );
+  const response = await api.get<ReceivedByTeamResponse>(API_ENDPOINTS.documents.sharedByTeam, {
+    params: {
+      companyId: config.companyId,
+      page: params?.page,
+      size: params?.size,
+    },
+    headers: {
+      Authorization: `Bearer ${config.token}`,
+    },
+  });
 
-  if (!response.ok) {
-    throw new Error(`Erreur lors de la récupération des documents: ${response.statusText}`);
-  }
-
-  return response.json();
+  return response.data;
 }

@@ -5,21 +5,14 @@
 
 "use client";
 
+import { useState, useEffect } from "react";
 import {
   Box,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TablePagination,
-  Checkbox,
   IconButton,
   Typography,
   Avatar,
   Chip,
-  CircularProgress,
   Alert,
   LinearProgress,
 } from "@mui/material";
@@ -38,6 +31,10 @@ import {
 } from "@mui/icons-material";
 import { Document, formatFileSize, PaginationMeta } from "../types";
 import { TableSkeleton } from "@/components/common/loaders/TableSkeleton";
+import { useDocuments } from "../hooks/useDocuments";
+import { useAppDispatch } from "@/store/hooks";
+import { markUserSharedDocumentAsRead } from "@/store/slices/sharedDocumentsSlice";
+import { DataTable, type Column } from "@/components/common/tables/DataTable";
 
 // ============================================
 // TYPES
@@ -66,6 +63,20 @@ export interface DocumentsTableProps {
 // ============================================
 // HELPERS
 // ============================================
+
+/**
+ * Détermine si un document doit être affiché comme "nouveau"
+ * Utilise les propriétés isNew et isRead retournées par l'API
+ * 
+ * @param doc - Le document à vérifier
+ * @returns true si le document est nouveau (isNew=true ou isRead=false)
+ */
+function isNewDocument(doc: Document): boolean {
+  // Un document est considéré comme nouveau si:
+  // 1. isNew est explicitement true (nouveau document)
+  // 2. OU isRead est false (document non lu)
+  return doc.isNew === true || doc.isRead === false;
+}
 
 function DocumentIcon({
   fileType,
@@ -100,7 +111,7 @@ function DocumentIcon({
 export function DocumentsTable({
   documents,
   selectedDocs,
-  isLoading,
+  isLoading = false,
   isPaginating = false,
   error,
   pagination,
@@ -114,6 +125,260 @@ export function DocumentsTable({
   onDownload,
   onMenuOpen,
 }: DocumentsTableProps) {
+  const dispatch = useAppDispatch();
+  // Mutations pour la mise à jour optimiste
+  const { markAsSeen, markDocumentAsRead } = useDocuments({});
+
+  // État local pour les documents avec mise à jour optimiste
+  const [optimizedDocuments, setOptimizedDocuments] = useState<Document[]>(documents);
+
+  // Synchroniser avec les props documents
+  useEffect(() => {
+    setOptimizedDocuments(documents);
+  }, [documents]);
+
+  // Mise à jour optimiste locale d'un document
+  const updateDocumentOptimistic = (docId: string, updates: Partial<Document>) => {
+    setOptimizedDocuments(prevDocs => 
+      prevDocs.map(doc => 
+        doc.id === docId ? { ...doc, ...updates } : doc
+      )
+    );
+  };
+
+  // Fonction de gestion du clic avec mise à jour optimiste
+  const handleViewDocWithOptimisticUpdate = async (doc: Document) => {
+    // Appeler le callback original
+    if (onViewDoc) {
+      onViewDoc(doc);
+    }
+
+    if (!doc.isRead) {
+      dispatch(markUserSharedDocumentAsRead({ id: doc.id }));
+    }
+
+    // Mise à jour optimiste immédiate
+    if (doc.isNew) {
+      updateDocumentOptimistic(doc.id, { isNew: false });
+      
+      // Appeler la mutation en arrière-plan
+      try {
+        await markAsSeen(doc.id);
+      } catch (error) {
+        // Rollback en cas d'erreur
+        updateDocumentOptimistic(doc.id, { isNew: true });
+      }
+    }
+
+    if (!doc.isRead) {
+      updateDocumentOptimistic(doc.id, { isRead: true });
+      
+      // Appeler la mutation en arrière-plan
+      try {
+        await markDocumentAsRead(doc.id);
+      } catch (error) {
+        // Rollback en cas d'erreur
+        updateDocumentOptimistic(doc.id, { isRead: false });
+      }
+    }
+  };
+
+  const handleSelectionChange = (nextSelectedIds: (string | number)[]) => {
+    const next = nextSelectedIds.map(String);
+    const prev = selectedDocs;
+
+    if (next.length === 0 && prev.length > 0) {
+      onSelectAll();
+      return;
+    }
+
+    if (next.length === optimizedDocuments.length && prev.length !== optimizedDocuments.length) {
+      onSelectAll();
+      return;
+    }
+
+    const prevSet = new Set(prev);
+    const nextSet = new Set(next);
+    const toggles: string[] = [];
+
+    for (const id of prevSet) {
+      if (!nextSet.has(id)) toggles.push(id);
+    }
+    for (const id of nextSet) {
+      if (!prevSet.has(id)) toggles.push(id);
+    }
+
+    toggles.forEach((id) => onSelectDoc(id));
+  };
+
+  const columns: Column<Document>[] = [
+    {
+      id: "name",
+      label: "Nom",
+      render: (doc) => (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <DocumentIcon fileType={doc.fileType} mimeType={doc.mimeType} />
+          <Box>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              {isNewDocument(doc) && (
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    bgcolor: "#099F69",
+                  }}
+                />
+              )}
+              <Typography
+                variant="body2"
+                fontWeight={isNewDocument(doc) ? 700 : 500}
+                color={isNewDocument(doc) ? "primary.main" : "text.primary"}
+              >
+                {doc.fileName}
+              </Typography>
+            </Box>
+            <Box
+              sx={{
+                display: "flex",
+                gap: 0.5,
+                mt: 0.5,
+                flexWrap: "wrap",
+              }}
+            >
+              {doc.category && (
+                <Chip
+                  label={doc.category}
+                  size="small"
+                  sx={{ height: 18, fontSize: "0.65rem" }}
+                />
+              )}
+              {doc.momentFort && (
+                <Chip
+                  label="Moment Fort"
+                  size="small"
+                  color="warning"
+                  sx={{ height: 18, fontSize: "0.65rem" }}
+                />
+              )}
+            </Box>
+          </Box>
+        </Box>
+      ),
+    },
+    {
+      id: "category",
+      label: "Categorie",
+      render: (doc) => (
+        <Chip
+          label={doc.category || "-"}
+          size="small"
+          sx={{
+            bgcolor: "#EAF3FD",
+            color: "#3385F0",
+            fontWeight: 500,
+            fontSize: "0.7rem",
+            height: 22,
+          }}
+        />
+      ),
+    },
+    {
+      id: "size",
+      label: "Taille",
+      render: (doc) => (
+        <Typography variant="body2" color="text.secondary">
+          {doc.fileSize ? formatFileSize(doc.fileSize) : "-"}
+        </Typography>
+      ),
+    },
+    {
+      id: "createdAt",
+      label: "Créé le",
+      render: (doc) => (
+        <Typography variant="body2" color="text.secondary">
+          {doc.createdAt
+            ? new Date(doc.createdAt).toLocaleDateString("fr-FR", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+            : "-"}
+        </Typography>
+      ),
+    },
+    {
+      id: "updatedAt",
+      label: "Modifié le",
+      render: (doc) => (
+        <Typography variant="body2" color="text.secondary">
+          {doc.updatedAt
+            ? new Date(doc.updatedAt).toLocaleDateString("fr-FR", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+            : "-"}
+        </Typography>
+      ),
+    },
+    {
+      id: "createdBy",
+      label: "Par",
+      render: (doc) => (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <Avatar
+            sx={{
+              width: 24,
+              height: 24,
+              fontSize: "0.7rem",
+              bgcolor: "primary.main",
+            }}
+          >
+            {doc.createdBy?.nom?.charAt(0).toUpperCase() || "U"}
+          </Avatar>
+          <Typography variant="body2" color="text.secondary">
+            {doc.createdBy?.nom || "Inconnu"}
+          </Typography>
+        </Box>
+      ),
+    },
+    {
+      id: "actions",
+      label: "Actions",
+      align: "right",
+      render: (doc) => (
+        <Box onClick={(e) => e.stopPropagation()}>
+          <IconButton
+            size="small"
+            onClick={() => onToggleStar(doc)}
+            sx={{ color: doc.isFavorite ? "warning.main" : "grey.400" }}
+          >
+            {doc.isFavorite ? <Star fontSize="small" /> : <StarBorder fontSize="small" />}
+          </IconButton>
+          {onPreviewDoc && (
+            <IconButton
+              size="small"
+              onClick={() => handleViewDocWithOptimisticUpdate(doc)}
+              sx={{
+                color: "primary.main",
+                "&:hover": { bgcolor: "primary.lighter" },
+              }}
+            >
+              <Visibility fontSize="small" />
+            </IconButton>
+          )}
+          <IconButton size="small" onClick={() => onDownload(doc)}>
+            <Download fontSize="small" />
+          </IconButton>
+          <IconButton size="small" onClick={(e) => onMenuOpen(e, doc)}>
+            <MoreVert fontSize="small" />
+          </IconButton>
+        </Box>
+      ),
+    },
+  ];
+
   // Loading state - Initial load
   if (isLoading && documents.length === 0) {
     return <TableSkeleton rows={10} columns={7} />;
@@ -165,184 +430,25 @@ export function DocumentsTable({
           }}
         />
       )}
-      <TableContainer>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell padding="checkbox">
-                <Checkbox
-                  size="small"
-                  checked={
-                    selectedDocs.length === documents.length &&
-                    documents.length > 0
-                  }
-                  indeterminate={
-                    selectedDocs.length > 0 &&
-                    selectedDocs.length < documents.length
-                  }
-                  onChange={onSelectAll}
-                />
-              </TableCell>
-              <TableCell>Nom</TableCell>
-              <TableCell>Taille</TableCell>
-              <TableCell>Categorie</TableCell>
-              <TableCell>Créé le</TableCell>
-              <TableCell>Modifié le</TableCell>
-              <TableCell>Par</TableCell>
-              <TableCell align="right">Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {documents.map((doc) => (
-              <TableRow
-                key={doc.id}
-                hover
-                onClick={() => onViewDoc(doc)}
-                sx={{
-                  cursor: "pointer",
-                  "&:hover": { bgcolor: "grey.50" },
-                }}
-              >
-                <TableCell
-                  padding="checkbox"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Checkbox
-                    checked={selectedDocs.includes(doc.id)}
-                    onChange={() => onSelectDoc(doc.id)}
-                    size="small"
-                  />
-                </TableCell>
-                <TableCell>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                    <DocumentIcon
-                      fileType={doc.fileType}
-                      mimeType={doc.mimeType}
-                    />
-                    <Box>
-                      <Typography variant="body2" fontWeight={500}>
-                        {doc.fileName}
-                      </Typography>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          gap: 0.5,
-                          mt: 0.5,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        {doc.category && (
-                          <Chip
-                            label={doc.category}
-                            size="small"
-                            sx={{ height: 18, fontSize: "0.65rem" }}
-                          />
-                        )}
-                        {doc.momentFort && (
-                          <Chip
-                            label="Moment Fort"
-                            size="small"
-                            color="warning"
-                            sx={{ height: 18, fontSize: "0.65rem" }}
-                          />
-                        )}
-                      </Box>
-                    </Box>
-                  </Box>
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={doc.category}
-                    size="small"
-                    sx={{
-                      bgcolor: "#EAF3FD",
-                      color: "#3385F0",
-                      fontWeight: 500,
-                      fontSize: "0.7rem",
-                      height: 22,
-                    }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" color="text.secondary">
-                    {doc.fileSize ? formatFileSize(doc.fileSize) : "-"}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" color="text.secondary">
-                    {doc.createdAt
-                      ? new Date(doc.createdAt).toLocaleDateString("fr-FR", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : "-"}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" color="text.secondary">
-                    {doc.updatedAt
-                      ? new Date(doc.updatedAt).toLocaleDateString("fr-FR", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : "-"}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Avatar
-                      sx={{
-                        width: 24,
-                        height: 24,
-                        fontSize: "0.7rem",
-                        bgcolor: "primary.main",
-                      }}
-                    >
-                      {doc.createdBy?.nom?.charAt(0).toUpperCase() || "U"}
-                    </Avatar>
-                    <Typography variant="body2" color="text.secondary">
-                      {doc.createdBy?.nom || "Inconnu"}
-                    </Typography>
-                  </Box>
-                </TableCell>
-                <TableCell align="right" onClick={(e) => e.stopPropagation()}>
-                  <IconButton
-                    size="small"
-                    onClick={() => onToggleStar(doc)}
-                    sx={{ color: doc.isFavorite ? "warning.main" : "grey.400" }}
-                  >
-                    {doc.isFavorite ? (
-                      <Star fontSize="small" />
-                    ) : (
-                      <StarBorder fontSize="small" />
-                    )}
-                  </IconButton>
-                  {onPreviewDoc && (
-                    <IconButton
-                      size="small"
-                      onClick={() => onPreviewDoc(doc)}
-                      sx={{
-                        color: "primary.main",
-                        "&:hover": { bgcolor: "primary.lighter" },
-                      }}
-                    >
-                      <Visibility fontSize="small" />
-                    </IconButton>
-                  )}
-                  <IconButton size="small" onClick={() => onDownload(doc)}>
-                    <Download fontSize="small" />
-                  </IconButton>
-                  <IconButton size="small" onClick={(e) => onMenuOpen(e, doc)}>
-                    <MoreVert fontSize="small" />
-                  </IconButton>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <DataTable
+        columns={columns}
+        data={optimizedDocuments}
+        keyExtractor={(doc) => `${doc.id} + ${doc.fileName} + ${doc.createdAt}`}
+        onRowClick={handleViewDocWithOptimisticUpdate}
+        selectable
+        selectedIds={selectedDocs}
+        onSelectionChange={handleSelectionChange}
+        stickyHeader
+        sx={{ mb: 0 }}
+        rowSx={(doc) => ({
+          cursor: "pointer",
+          bgcolor: isNewDocument(doc)
+            ? "rgba(51, 133, 240, 0.08)"
+            : "transparent",
+          borderLeft: isNewDocument(doc) ? "4px solid #3385F0" : "none",
+          "&:hover": { bgcolor: "grey.50" },
+        })}
+      />
 
       {/* Pagination */}
       {pagination && (
@@ -366,7 +472,7 @@ export function DocumentsTable({
             onRowsPerPageChange={(e) =>
               onRowsPerPageChange?.(parseInt(e.target.value, 10))
             }
-            rowsPerPageOptions={[10, 20, 50, 100]}
+            rowsPerPageOptions={[10, 25, 50, 100]}
             labelRowsPerPage="Lignes par page:"
             labelDisplayedRows={({ from, to, count }) =>
               `${from}-${to} sur ${count !== -1 ? count : `plus de ${to}`}`

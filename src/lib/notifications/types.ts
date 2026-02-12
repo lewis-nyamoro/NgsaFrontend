@@ -31,7 +31,7 @@ export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'err
  * - heartbeat: Signal de vie pour maintenir la connexion
  * - error: Une erreur s'est produite
  */
-export type SSEEventType = 'connected' | 'document-shared' | 'heartbeat' | 'error';
+export type SSEEventType = 'connected' | 'document-shared' | 'heartbeat' | 'error' | 'document-upload';
 
 /**
  * Canaux de distribution des notifications
@@ -81,7 +81,7 @@ export type NotificationStatus = 'PENDING' | 'SENT' | 'FAILED' | 'READ';
  * Attachées aux notifications de type 'document_share'
  */
 export interface DocumentShareData {
-  /** Type d'événement (document-shared) */
+  /** Type d'événement (document-shared) */  
   type: string;
   /** ID unique du document partagé */
   documentId: string;
@@ -155,6 +155,11 @@ export interface Notification {
   departmentName: string | null;
   /** Données additionnelles (ex: DocumentShareData) */
   data?: DocumentShareData | Record<string, unknown>;
+
+  documentSize?: number;
+  
+  isSeen?: boolean;
+  
 }
 
 // =============================================================================
@@ -208,7 +213,11 @@ export interface CreateNotificationParams {
   teamId?: string;
   /** Données additionnelles */
   data?: Record<string, unknown>;
+  documentSize?: number;
+  isSeen?: boolean
 }
+
+
 
 // =============================================================================
 // INTERFACES DE RÉPONSES API
