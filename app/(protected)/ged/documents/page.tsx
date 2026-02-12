@@ -70,7 +70,6 @@ import {
 import { DocumentViewer } from "@/components/common/viewers/DocumentViewer";
 
 // Import des composants modulaires
-
 import {
   useDocuments,
   DocumentsTable,
@@ -172,24 +171,15 @@ import { getDocumentsReceivedByTeams } from "@/services/documentShareService";
 // CONSTANTS
 
 // ============================================
-
 const categoryOptions = [
   "RAPPORT",
-
   "FACTURE",
-
   "CONTRAT",
-
   "COURRIER",
-
   "RH",
-
   "FINANCE",
-
   "JURIDIQUE",
-
   "TECHNIQUE",
-
   "AUTRE",
 ];
 
@@ -197,139 +187,88 @@ const sourceTypeOptions = ["upload", "mail", "scan", "import", "api"];
 
 const planOptions = [
   { id: "1001", name: "Plan Standard" },
-
   { id: "1002", name: "Plan Premium" },
-
   { id: "1005", name: "Plan Gold Personnalisé" },
 ];
 
 // Extension options for filter
-
 const extensionOptions = [
   { value: "pdf", label: "PDF (.pdf)" },
-
   { value: "doc", label: "Word (.doc, .docx)" },
-
   { value: "xls", label: "Excel (.xls, .xlsx)" },
-
   { value: "ppt", label: "PowerPoint (.ppt, .pptx)" },
-
   { value: "jpg", label: "Image (.jpg, .png, .gif)" },
-
   { value: "mp4", label: "Vidéo (.mp4, .avi, .mov)" },
-
   { value: "zip", label: "Archive (.zip, .rar)" },
-
   { value: "txt", label: "Texte (.txt)" },
 ];
 
 // Mock data for filters (à remplacer par des appels API)
-
 const mockAuthors = [
   { id: "1", name: "Jean Dupont" },
-
   { id: "2", name: "Marie Martin" },
-
   { id: "3", name: "Pierre Durand" },
-
   { id: "4", name: "Sophie Bernard" },
-
   { id: "5", name: "Lucas Petit" },
 ];
 
 const mockCompanies = [
   { id: "1", name: "Nyamoro SA" },
-
   { id: "2", name: "Tech Solutions" },
-
   { id: "3", name: "Finance Corp" },
-
   { id: "4", name: "Marketing Pro" },
 ];
 
 const mockRoadmaps = [
   { id: "1", name: "Roadmap Q1 2024" },
-
   { id: "2", name: "Roadmap Q2 2024" },
-
   { id: "3", name: "Projet Migration Cloud" },
-
   { id: "4", name: "Refonte Site Web" },
-
   { id: "5", name: "Audit Sécurité 2024" },
 ];
 
 const mockTags = [
   "urgent",
-
   "important",
-
   "confidentiel",
-
   "archive",
-
   "draft",
-
   "validé",
-
   "en-attente",
-
   "révision",
-
   "final",
-
   "brouillon",
-
   "comptabilité",
-
   "juridique",
-
   "marketing",
-
   "technique",
-
   "rh",
 ];
 
 // Generate year options (last 10 years)
-
 const currentYear = new Date().getFullYear();
 
 const yearOptions = Array.from({ length: 10 }, (_, i) => currentYear - i);
 
 // Colors for categories
-
 const categoryColors: Record<string, string> = {
   RAPPORT: "#3385F0",
-
   FACTURE: "#099F69",
-
   CONTRAT: "#F68D2A",
-
   COURRIER: "#A641FA",
-
   RH: "#0DA6D6",
-
   FINANCE: "#E91E63",
-
   JURIDIQUE: "#9C27B0",
-
   TECHNIQUE: "#FF5722",
-
   AUTRE: "#77878F",
 };
 
 // Colors for file types
-
 const fileTypeColors: Record<string, string> = {
   pdf: "#E91E63",
-
   image: "#099F69",
-
   video: "#F68D2A",
-
   document: "#3385F0",
-
   other: "#77878F",
 };
 
@@ -338,7 +277,6 @@ const fileTypeColors: Record<string, string> = {
 // COMPONENT
 
 // ============================================
-
 export default function DocumentsPage() {
   const router = useRouter();
 
@@ -348,50 +286,38 @@ export default function DocumentsPage() {
   const hasActiveBatch = useAppSelector((state) => {
     const batches = state.uploadBatches?.batchesById ?? {};
     return Object.values(batches).some(
-      (b) => (b as UploadBatchTracking).status === 'UPLOADING' || (b as UploadBatchTracking).status === 'AI_PROCESSING'
+      (b) =>
+        (b as UploadBatchTracking).status === "UPLOADING" ||
+        (b as UploadBatchTracking).status === "AI_PROCESSING",
     );
   });
 
   // Display mode
-
   const { isEssential } = useDisplayMode();
 
   // Pagination state
-
   const [page, setPage] = useState(0);
-
   const [rowsPerPage, setRowsPerPage] = useState(25);
-
   const [sortBy, setSortBy] = useState<
     "fileName" | "createdAt" | "fileSize" | "updatedAt"
   >("createdAt");
 
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
-
   const [isPaginating, setIsPaginating] = useState(false);
 
   // View state
-
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-
   const [searchQuery, setSearchQuery] = useState("");
-
   const [debouncedSearch, setDebouncedSearch] = useState("");
-
   const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
-
   const [activeTab, setActiveTab] = useState(0); // 0: Tous, 1: Récents, 2: Favoris, 3: Partagés, 4: Reçus par équipe
 
   // Gérer le paramètre tab dans l'URL
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-
     const tabParam = params.get("tab");
-
     if (tabParam) {
       const tabIndex = parseInt(tabParam, 10);
-
       if (!isNaN(tabIndex) && tabIndex >= 0 && tabIndex <= 4) {
         setActiveTab(tabIndex);
       }
@@ -399,11 +325,9 @@ export default function DocumentsPage() {
   }, []);
 
   // Debounce search query (300ms delay)
-
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery);
-
       setPage(0); // Reset to first page on new search
     }, 300);
 
@@ -411,122 +335,68 @@ export default function DocumentsPage() {
   }, [searchQuery]);
 
   // Filter state - Advanced filters for GED
-
   const [filterCategories, setFilterCategories] = useState<string[]>([]);
-
   const [filterYear, setFilterYear] = useState<number | "">("");
-
   const [filterTags, setFilterTags] = useState<string[]>([]);
-
   const [filterAuthor, setFilterAuthor] = useState("");
-
   const [filterCompany, setFilterCompany] = useState("");
-
   const [filterRoadmaps, setFilterRoadmaps] = useState<string[]>([]);
-
   const [filterExtensions, setFilterExtensions] = useState<string[]>([]);
-
   // Count active filters
-
   const activeFiltersCount = useMemo(() => {
     let count = 0;
-
     if (filterCategories.length > 0) count++;
-
     if (filterYear) count++;
-
     if (filterTags.length > 0) count++;
-
     if (filterAuthor) count++;
-
     if (filterCompany) count++;
-
     if (filterRoadmaps.length > 0) count++;
-
     if (filterExtensions.length > 0) count++;
-
     if (debouncedSearch) count++;
-
     return count;
   }, [
     filterCategories,
-
     filterYear,
-
     filterTags,
-
     filterAuthor,
-
     filterCompany,
-
     filterRoadmaps,
-
     filterExtensions,
-
     debouncedSearch,
   ]);
 
   // API Hook avec pagination et filtres (onglet "Tous")
-
   const {
     documents,
-
     isLoading,
-
     error,
-
     meta,
-
     refetch,
-
     downloadDocument,
-
     deleteDocument,
-
     toggleFavorite,
-
     uploadDocument,
-
     quickShareDocument,
-
     isUploading,
-
     createShareLink,
-
     isCreatingShareLink,
-
     shareWithUsers,
-
     isSharingWithUsers,
-
     markAsSeen,
-
     markDocumentAsRead,
   } = useDocuments({
     page,
-
     size: rowsPerPage,
-
     sortBy,
-
     sortDirection,
-
     // Filters matching backend API
-
     fileName: debouncedSearch || undefined,
-
     categories: filterCategories.length > 0 ? filterCategories : undefined,
-
     extensions: filterExtensions.length > 0 ? filterExtensions : undefined,
-
     year: filterYear || undefined,
-
     authorId: filterAuthor || undefined,
-
     companyId: filterCompany || undefined,
-
     roadmapIds: filterRoadmaps.length > 0 ? filterRoadmaps : undefined,
-
     tags: filterTags.length > 0 ? filterTags : undefined,
   });
 
@@ -551,11 +421,9 @@ export default function DocumentsPage() {
   // pour garantir l'ordre: refetch -> notification, et éviter les refetch en double.
 
   // Hook pour récupérer les utilisateurs
-
   const { users, isLoading: isLoadingUsers } = useUsers();
 
   // Documents à afficher selon l'onglet actif
-
   const displayedDocuments =
     activeTab === 3 ? sharedDocumentsPaginated : documents;
   const displayedLoading =
@@ -563,47 +431,28 @@ export default function DocumentsPage() {
   const displayedError = activeTab === 3 ? sharedErrorPaginated : error;
 
   // Modal states
-
   const [viewModalOpen, setViewModalOpen] = useState(false);
-
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-
   const [createFolderModalOpen, setCreateFolderModalOpen] = useState(false);
-
   const [shareModalOpen, setShareModalOpen] = useState(false);
-
   const [enhancedShareModalOpen, setEnhancedShareModalOpen] = useState(false);
-
   const [renameModalOpen, setRenameModalOpen] = useState(false);
-
   const [editModalOpen, setEditModalOpen] = useState(false);
-
   const [moveModalOpen, setMoveModalOpen] = useState(false);
-
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
-
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
-
   const [selectedDocForTeamShare, setSelectedDocForTeamShare] =
     useState<APIDocument | null>(null);
-
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
-
   // Récupération des infos d'authentification pour le partage par équipe
-
   const token = useSelector((state: any) => state.auth.token);
-
   const companyId = useSelector((state: any) => state.auth.user?.companyId);
-
   // Pré-chargement des documents partagés via équipes dès l'ouverture de la page
   // (pour ne pas attendre le clic sur l'onglet)
   const teamSharedBootstrapPage = 0;
   const teamSharedBootstrapSize = 25;
-
   const teamSharedBootstrapQueryKey = useMemo(
     () => [
       ...QUERY_KEYS.documents,
@@ -639,7 +488,8 @@ export default function DocumentsPage() {
     dispatch(
       setTeamSharedError(
         teamSharedBootstrapError
-          ? (teamSharedBootstrapError as any).message ?? String(teamSharedBootstrapError)
+          ? ((teamSharedBootstrapError as any).message ??
+              String(teamSharedBootstrapError))
           : null,
       ),
     );
@@ -650,8 +500,10 @@ export default function DocumentsPage() {
 
     const docs = (teamSharedBootstrapData as any)?.documents || [];
     const total = (teamSharedBootstrapData as any)?.total ?? docs.length;
-    const size = (teamSharedBootstrapData as any)?.size ?? teamSharedBootstrapSize;
-    const page = (teamSharedBootstrapData as any)?.page ?? teamSharedBootstrapPage;
+    const size =
+      (teamSharedBootstrapData as any)?.size ?? teamSharedBootstrapSize;
+    const page =
+      (teamSharedBootstrapData as any)?.page ?? teamSharedBootstrapPage;
     const totalPages = (teamSharedBootstrapData as any)?.totalPages ?? 1;
 
     dispatch(
@@ -665,51 +517,38 @@ export default function DocumentsPage() {
           hasNext: page + 1 < totalPages,
           hasPrevious: page > 0,
         },
-        unreadCountTeamsDocument: (teamSharedBootstrapData as any)?.unreadCountTeamsDocument ?? 0,
+        unreadCountTeamsDocument:
+          (teamSharedBootstrapData as any)?.unreadCountTeamsDocument ?? 0,
       }),
     );
   }, [dispatch, teamSharedBootstrapData]);
 
   // Menu state
-
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-
   const [menuDoc, setMenuDoc] = useState<Document | null>(null);
 
   // Snackbar state
-
   const [snackbar, setSnackbar] = useState({
     open: false,
-
     message: "",
-
     severity: "success" as "success" | "error" | "info",
   });
 
   // Loader state
-
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
-
   const [isBatchUploading, setIsBatchUploading] = useState(false);
-
   const [batchUploadProgress, setBatchUploadProgress] = useState(0);
-
   const [batchUploadError, setBatchUploadError] = useState<
     string | undefined
   >();
 
   const [isDraggingOver, setIsDraggingOver] = useState(false);
-
   const [dragCounter, setDragCounter] = useState(0);
-
   // Form states
-
   const [newFolderName, setNewFolderName] = useState("");
-
   const [newDocName, setNewDocName] = useState("");
 
   // Badge states
-
   const unreadCountUserDocument = useAppSelector(selectUnreadUserSharedCount);
   const unreadCountTeamDocument = useAppSelector(selectUnreadTeamSharedCount);
 
@@ -720,56 +559,34 @@ export default function DocumentsPage() {
   // ============================================
 
   // Vue par défaut : dossiers
-
   const [contentViewType, setContentViewType] = useState<ViewType>("folders");
 
   // Hook de gestion des dossiers
-
   const {
     folders,
-
     documents: folderDocuments,
-
     isLoading: isFoldersLoading,
-
     error: foldersError,
-
     currentFolder,
-
     breadcrumbs,
-
     refetch: refetchFolders,
-
     createFolder,
-
     updateFolder,
-
     deleteFolder: deleteFolderService,
-
     navigateToFolder,
-
     getChildFolders,
-
     addDocumentToFolder,
-
     removeDocumentFromFolder,
-
     moveDocumentsToFolder,
   } = useFolders({ autoLoad: true });
 
   // États des modals de dossiers
-
   const [folderFormModalOpen, setFolderFormModalOpen] = useState(false);
-
   const [selectedFolder, setSelectedFolder] = useState<Folder | null>(null);
-
   const [parentFolderForCreation, setParentFolderForCreation] =
     useState<Folder | null>(null);
-
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
-
   // États pour le modal de déplacement de documents
-
   const [documentsToMove, setDocumentsToMove] = useState<DocumentToMove[]>([]);
 
   // ============================================
@@ -777,38 +594,30 @@ export default function DocumentsPage() {
   // FOLDER HANDLERS
 
   // ============================================
-
   const handleFolderClick = async (folder: Folder) => {
     await navigateToFolder(folder.id);
   };
 
   const handleCreateFolder = () => {
     setSelectedFolder(null);
-
     setParentFolderForCreation(currentFolder);
-
     setFolderFormModalOpen(true);
   };
 
   const handleEditFolder = (folder: Folder) => {
     setSelectedFolder(folder);
-
     setParentFolderForCreation(null);
-
     setFolderFormModalOpen(true);
   };
 
   const handleCreateSubFolder = (parentFolder: Folder) => {
     setSelectedFolder(null);
-
     setParentFolderForCreation(parentFolder);
-
     setFolderFormModalOpen(true);
   };
 
   const handleDeleteFolder = (folder: Folder) => {
     setFolderToDelete(folder);
-
     setDeleteModalOpen(true);
   };
 
@@ -819,103 +628,79 @@ export default function DocumentsPage() {
   // ============================================
 
   // Ouvrir le modal pour déplacer/ajouter un document à un dossier
-
   const handleDocumentMove = (document: any) => {
     const docToMove = {
       id: document.id,
-
       fileName: document.fileName,
-
       mimeType: document.mimeType,
     };
 
     // Utiliser flushSync pour forcer la mise à jour synchrone avant d'ouvrir la modale
-
     flushSync(() => {
       setDocumentsToMove([docToMove]);
     });
 
     // Maintenant documentsToMove est à jour, on peut ouvrir la modale
-
     setMoveModalOpen(true);
   };
 
   // Alias pour ajouter un document à un dossier (même comportement)
-
   const handleDocumentAddToFolder = handleDocumentMove;
 
   // Retirer un document du dossier actuel
-
   const handleDocumentRemoveFromFolder = async (document: any) => {
     if (!currentFolder) return;
-
     try {
       await removeDocumentFromFolder(document.id, currentFolder.id);
-
       setSnackbar({
         open: true,
-
         message: `"${document.fileName}" retiré du dossier`,
-
         severity: "success",
       });
 
       // Rafraîchir les documents du dossier
-
       await navigateToFolder(currentFolder.id);
     } catch (error) {
       setSnackbar({
         open: true,
-
         message: "Erreur lors du retrait du document",
-
         severity: "error",
       });
     }
   };
 
   // Drag & drop d'un document vers un dossier
-
   const handleFolderDrop = async (documentData: any, targetFolder: Folder) => {
     try {
       await addDocumentToFolder(documentData.id, targetFolder.id);
-
       setSnackbar({
         open: true,
-
         message: `Document déplacé vers "${targetFolder.name}"`,
-
         severity: "success",
       });
 
       // Rafraîchir si on est dans un dossier
-
       if (currentFolder) {
         await navigateToFolder(currentFolder.id);
       }
     } catch (error) {
       setSnackbar({
         open: true,
-
         message: "Erreur lors du déplacement",
-
         severity: "error",
       });
     }
   };
 
   // Confirmer le déplacement dans le modal
-
   const handleMoveConfirm = async (
     targetFolderId: string | null,
-
     docs: DocumentToMove[],
   ) => {
     try {
       const documentIds = docs.map((d) => d.id);
 
       // Appeler addDocumentToFolder pour chaque document
-
       for (const docId of documentIds) {
         if (targetFolderId) {
           await addDocumentToFolder(docId, targetFolderId);
@@ -923,9 +708,7 @@ export default function DocumentsPage() {
       }
 
       // Invalider le cache Redux
-
       dispatch(invalidateDocsCache());
-
       if (currentFolder) {
         dispatch(invalidateFolderDocumentsCache(currentFolder.id));
       }
@@ -935,7 +718,6 @@ export default function DocumentsPage() {
       }
 
       // Rafraîchir selon le contexte
-
       if (currentFolder) {
         await navigateToFolder(currentFolder.id);
       }
@@ -943,40 +725,32 @@ export default function DocumentsPage() {
       await refetch();
 
       // Fermer la modale APRÈS le succès
-
       setMoveModalOpen(false);
-
       setDocumentsToMove([]);
 
       // Afficher le toast immédiatement après la fermeture
-
       setSnackbar({
         open: true,
-
         message:
           docs.length > 1
             ? `${docs.length} documents déplacés avec succès`
             : `Document déplacé avec succès`,
-
         severity: "success",
       });
     } catch (error) {
       console.error("[Move] Error during move operation:", error);
 
       // En cas d'erreur, l'exception est propagée à la modale
-
       throw error;
     }
   };
 
   const handleConfirmDeleteFolder = async () => {
     if (!folderToDelete) return;
-
     try {
       await deleteFolderService(folderToDelete.id);
 
       // Invalider le cache Redux
-
       dispatch(invalidateDocsCache());
 
       if (currentFolder) {
@@ -985,9 +759,7 @@ export default function DocumentsPage() {
 
       setSnackbar({
         open: true,
-
         message: "Dossier supprimé avec succès",
-
         severity: "success",
       });
 
@@ -997,9 +769,7 @@ export default function DocumentsPage() {
     } catch (error) {
       setSnackbar({
         open: true,
-
         message: "Erreur lors de la suppression du dossier",
-
         severity: "error",
       });
     }
@@ -1012,9 +782,7 @@ export default function DocumentsPage() {
 
         setSnackbar({
           open: true,
-
           message: "Dossier modifié avec succès",
-
           severity: "success",
         });
       } else {
@@ -1022,15 +790,12 @@ export default function DocumentsPage() {
 
         setSnackbar({
           open: true,
-
           message: "Dossier créé avec succès",
-
           severity: "success",
         });
       }
 
       // Invalider le cache Redux après création/modification
-
       dispatch(invalidateDocsCache());
 
       if (currentFolder) {
@@ -1045,9 +810,7 @@ export default function DocumentsPage() {
     } catch (error: any) {
       setSnackbar({
         open: true,
-
         message: error.message || "Erreur lors de l'opération",
-
         severity: "error",
       });
     }
@@ -1058,7 +821,6 @@ export default function DocumentsPage() {
   // DOCUMENT HANDLERS
 
   // ============================================
-
   const handleSelectAll = () => {
     setSelectedDocs(
       selectedDocs.length === documents.length
@@ -1107,7 +869,6 @@ export default function DocumentsPage() {
 
   const handleMenuOpen = (
     event: React.MouseEvent<HTMLElement>,
-
     doc: Document,
   ) => {
     event.stopPropagation();
@@ -1123,17 +884,13 @@ export default function DocumentsPage() {
 
       setSnackbar({
         open: true,
-
         message: doc.isFavorite ? "Retiré des favoris" : "Ajouté aux favoris",
-
         severity: "success",
       });
     } catch {
       setSnackbar({
         open: true,
-
         message: "Erreur lors de la mise à jour",
-
         severity: "error",
       });
     }
@@ -1147,9 +904,7 @@ export default function DocumentsPage() {
 
       setSnackbar({
         open: true,
-
         message: "Document renommé",
-
         severity: "success",
       });
     }
@@ -1163,7 +918,6 @@ export default function DocumentsPage() {
         );
 
         // Invalider le cache Redux
-
         dispatch(invalidateDocsCache());
 
         if (currentFolder) {
@@ -1176,16 +930,13 @@ export default function DocumentsPage() {
 
         setSnackbar({
           open: true,
-
           message: `${selectedDocs.length} élément(s) supprimé(s)`,
-
           severity: "info",
         });
       } else if (menuDoc) {
         const response = await deleteDocument(menuDoc.id);
 
         // Invalider le cache Redux
-
         dispatch(invalidateDocsCache());
 
         if (currentFolder) {
@@ -1196,18 +947,14 @@ export default function DocumentsPage() {
 
         setSnackbar({
           open: true,
-
           message: "Document supprimé",
-
           severity: "info",
         });
       }
     } catch {
       setSnackbar({
         open: true,
-
         message: "Erreur lors de la suppression",
-
         severity: "error",
       });
     }
@@ -1217,9 +964,7 @@ export default function DocumentsPage() {
     try {
       setSnackbar({
         open: true,
-
         message: `Téléchargement de ${doc.fileName}...`,
-
         severity: "info",
       });
 
@@ -1227,9 +972,7 @@ export default function DocumentsPage() {
     } catch {
       setSnackbar({
         open: true,
-
         message: "Erreur lors du téléchargement",
-
         severity: "error",
       });
     }
@@ -1245,9 +988,7 @@ export default function DocumentsPage() {
     if (!data.files || data.files.length === 0) {
       setSnackbar({
         open: true,
-
         message: "Veuillez sélectionner un fichier",
-
         severity: "error",
       });
 
@@ -1260,28 +1001,19 @@ export default function DocumentsPage() {
       if (data.files.length === 1) {
         await uploadDocument({
           file: data.files[0],
-
           category: data.category || undefined,
-
           description: data.description || undefined,
-
           tags: data.tags.length > 0 ? data.tags : undefined,
-
           isMomentFort: data.isMomentFort,
-
           isRoutine: data.isRoutine,
-
           deadLine: data.deadLine ? data.deadLine.toDate() : undefined, // Convert Dayjs to Date
 
           planId: data.planId || undefined,
-
           sourceType: data.sourceType || undefined,
-
           useAI: data.useAI,
         });
 
         // Rafraîchir la liste des documents après l'upload
-
         await refetch();
 
         setIsLoadingFiles(false);
@@ -1290,11 +1022,9 @@ export default function DocumentsPage() {
 
         setSnackbar({
           open: true,
-
           message: data.useAI
             ? "Document importé avec succès. L'IA analyse le contenu..."
             : "Document importé avec succès",
-
           severity: "success",
         });
       } else {
@@ -1304,16 +1034,13 @@ export default function DocumentsPage() {
 
         const res = await uploadService.uploadMulti({
           files: data.files,
-
           sourceType: data.sourceType,
-
           planId: data.planId || undefined,
         });
 
         dispatch(registerBatch(res));
 
         // Invalider le cache après upload multiple
-
         dispatch(invalidateDocsCache());
 
         if (currentFolder) {
@@ -1326,9 +1053,7 @@ export default function DocumentsPage() {
 
         setSnackbar({
           open: true,
-
           message: "Batch créé, analyse IA en cours...",
-
           severity: "success",
         });
 
@@ -1339,9 +1064,7 @@ export default function DocumentsPage() {
 
       setSnackbar({
         open: true,
-
         message: "Erreur lors de l'import du document",
-
         severity: "error",
       });
     } finally {
@@ -1351,13 +1074,10 @@ export default function DocumentsPage() {
 
   const handleQuickShare = async (data: QuickShareFormData) => {
     // 1. Validation
-
     if (!data.files || data.files.length === 0) {
       setSnackbar({
         open: true,
-
         message: "Veuillez sélectionner un fichier",
-
         severity: "error",
       });
 
@@ -1366,51 +1086,39 @@ export default function DocumentsPage() {
 
     try {
       // 2. Activer le loader AVANT tout
-
       setIsLoadingFiles(true);
 
       setIsBatchUploading(true);
 
       // 3. Partager le document
-
       await quickShareDocument({
         files: data.files,
-
         recipients: data.recipients,
       });
 
       // 4. Rafraîchir la liste (pendant que le loader est actif)
-
       await refetch();
 
       // 5. Fermer le modal APRÈS le refetch
-
       setUploadModalOpen(false);
 
       // 6. Afficher le message de succès
-
       setSnackbar({
         open: true,
-
         message: "Document(s) partagé(s) avec succès",
-
         severity: "success",
       });
     } catch (error) {
       console.error("Quick share error:", error);
 
       // En cas d'erreur, afficher le message mais garder le modal ouvert
-
       setSnackbar({
         open: true,
-
         message: "Erreur lors du partage du document",
-
         severity: "error",
       });
     } finally {
       // 7. Désactiver les loaders à la fin (succès ou erreur)
-
       setIsLoadingFiles(false);
 
       setIsBatchUploading(false);
@@ -1422,16 +1130,13 @@ export default function DocumentsPage() {
 
     setSnackbar({
       open: true,
-
       message: "Document partagé",
-
       severity: "success",
     });
   };
 
   const handleTeamShare = (doc: Document) => {
     // Convertir Document vers APIDocument
-
     const apiDoc: APIDocument = doc as any;
 
     setSelectedDocForTeamShare(apiDoc);
@@ -1441,7 +1146,6 @@ export default function DocumentsPage() {
 
   const handleTeamShareSuccess = () => {
     // Invalider le cache Redux
-
     dispatch(invalidateDocsCache());
 
     if (currentFolder) {
@@ -1450,9 +1154,7 @@ export default function DocumentsPage() {
 
     setSnackbar({
       open: true,
-
       message: "✅ Document partagé avec succès",
-
       severity: "success",
     });
 
@@ -1474,7 +1176,6 @@ export default function DocumentsPage() {
   // ============================================
 
   // Calculate storage data by file type
-
   const storageData = React.useMemo(() => {
     const typeMap: Record<string, number> = {};
 
@@ -1498,29 +1199,21 @@ export default function DocumentsPage() {
 
     const colors = [
       "#3385F0",
-
       "#099F69",
-
       "#F68D2A",
-
       "#A641FA",
-
       "#0DA6D6",
-
       "#77878F",
     ];
 
     return Object.entries(typeMap).map(([name, bytes], i) => ({
       name,
-
       value: Math.round((bytes / total) * 100),
-
       color: colors[i % colors.length],
     }));
   }, [documents]);
 
   // Calculate category stats
-
   const categoryStats = React.useMemo(() => {
     const catMap: Record<string, number> = {};
 
@@ -1534,9 +1227,7 @@ export default function DocumentsPage() {
 
       .map(([name, count]) => ({
         name,
-
         count,
-
         color: categoryColors[name] || "#77878F",
       }))
 
@@ -1546,57 +1237,39 @@ export default function DocumentsPage() {
   }, [documents]);
 
   // Calculate total storage used
-
   const totalStorageUsed = useMemo(() => {
     return documents.reduce((acc, d) => acc + (d.fileSize || 0), 0);
   }, [documents]);
 
   // Storage info for sidebar (assuming 50GB total)
-
   const totalStorageBytes = 50 * 1024 * 1024 * 1024; // 50 GB
 
   const usagePercent = (totalStorageUsed / totalStorageBytes) * 100;
 
   // Stats cards
-
   const stats: StatItem[] = [
     {
       label: "Total Documents",
-
       value: meta?.total?.toString() || documents.length.toString(),
-
       icon: <InsertDriveFile />,
-
       color: "#3385F0",
     },
-
     {
       label: "Dossiers",
-
       value: folders.length.toString(),
-
       icon: <FolderIcon />,
-
       color: "#F68D2A",
     },
-
     {
       label: "Espace utilisé",
-
       value: formatFileSize(totalStorageUsed),
-
       icon: <CloudUpload />,
-
       color: "#099F69",
     },
-
     {
       label: "Partagés avec moi",
-
       value: String(userSharedMeta.total || 0),
-
       icon: <Share />,
-
       color: "#A641FA",
     },
   ];
@@ -1606,7 +1279,6 @@ export default function DocumentsPage() {
   // DRAG & DROP HANDLERS
 
   // ============================================
-
   const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
 
@@ -1654,7 +1326,6 @@ export default function DocumentsPage() {
       if (isBatchUploading) return;
 
       // Function to recursively extract files from DataTransferItems
-
       const extractFilesFromItems = async (
         items: DataTransferItemList,
       ): Promise<File[]> => {
@@ -1675,7 +1346,6 @@ export default function DocumentsPage() {
                 }
               } else if (entry.isDirectory) {
                 // Recursively read directory contents
-
                 const dirFiles = await readDirectoryEntry(
                   entry as FileSystemDirectoryEntry,
                 );
@@ -1690,7 +1360,6 @@ export default function DocumentsPage() {
       };
 
       // Function to read directory contents recursively
-
       const readDirectoryEntry = async (
         directoryEntry: FileSystemDirectoryEntry,
       ): Promise<File[]> => {
@@ -1722,7 +1391,6 @@ export default function DocumentsPage() {
           }
 
           // Continue reading if there might be more entries
-
           if (entries.length > 0) {
             await readEntries();
           }
@@ -1734,12 +1402,10 @@ export default function DocumentsPage() {
       };
 
       // Show loader while processing files
-
       setIsLoadingFiles(true);
 
       try {
         // Extract files from dropped items (handles both files and directories)
-
         const allFiles = await extractFilesFromItems(e.dataTransfer.items);
 
         if (allFiles.length === 0) return;
@@ -1751,7 +1417,6 @@ export default function DocumentsPage() {
         setIsLoadingFiles(false);
       }
     },
-
     [isBatchUploading, contentViewType],
   );
 
@@ -1760,7 +1425,6 @@ export default function DocumentsPage() {
   // RENDER
 
   // ============================================
-
   return (
     <PageTransition>
       <LoadingOverlay
@@ -1771,11 +1435,8 @@ export default function DocumentsPage() {
       <Box
         sx={{
           p: { xs: 2, md: 3 },
-
           maxWidth: 1600,
-
           mx: "auto",
-
           position: "relative",
         }}
         onDragEnter={handleDragEnter}
@@ -1789,44 +1450,27 @@ export default function DocumentsPage() {
           <Box
             sx={{
               position: "fixed",
-
               top: 0,
-
               left: 0,
-
               right: 0,
-
               bottom: 0,
-
               bgcolor: alpha("#2196F3", 0.1),
-
               backdropFilter: "blur(4px)",
-
               zIndex: 9999,
-
               display: "flex",
-
               alignItems: "center",
-
               justifyContent: "center",
-
               pointerEvents: "none",
             }}
           >
             <Paper
               sx={{
                 p: 6,
-
                 textAlign: "center",
-
                 bgcolor: "background.paper",
-
                 borderRadius: 4,
-
                 border: "3px dashed",
-
                 borderColor: "primary.main",
-
                 boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
               }}
             >
@@ -1856,111 +1500,295 @@ export default function DocumentsPage() {
             actions={[
               {
                 label: "suivi analyse IA",
-
                 icon: hasActiveBatch ? (
-                  <svg width="26" height="26" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 100 100"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
                     {/* Tête du robot */}
-                    <rect x="25" y="20" width="50" height="40" rx="10" fill="#7c3aed">
-                      <animate attributeName="y" values="20;17;20" dur="1.8s" repeatCount="indefinite" />
+                    <rect
+                      x="25"
+                      y="20"
+                      width="50"
+                      height="40"
+                      rx="10"
+                      fill="#7c3aed"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="20;17;20"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
                     {/* Antenne */}
-                    <line x1="50" y1="20" x2="50" y2="10" stroke="#7c3aed" strokeWidth="3" strokeLinecap="round">
-                      <animate attributeName="y1" values="20;17;20" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="y2" values="10;7;10" dur="1.8s" repeatCount="indefinite" />
+                    <line
+                      x1="50"
+                      y1="20"
+                      x2="50"
+                      y2="10"
+                      stroke="#7c3aed"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    >
+                      <animate
+                        attributeName="y1"
+                        values="20;17;20"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="y2"
+                        values="10;7;10"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
                     </line>
                     <circle cx="50" cy="8" r="4" fill="#f59e0b">
-                      <animate attributeName="cy" values="8;5;8" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="opacity" values="1;0.4;1" dur="0.8s" repeatCount="indefinite" />
+                      <animate
+                        attributeName="cy"
+                        values="8;5;8"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="opacity"
+                        values="1;0.4;1"
+                        dur="0.8s"
+                        repeatCount="indefinite"
+                      />
                     </circle>
                     {/* Œil gauche */}
                     <circle cx="38" cy="38" r="5" fill="white">
-                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
                     </circle>
                     <circle cx="38" cy="38" r="2.5" fill="#1e1b4b">
-                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="cx" values="38;40;36;38" dur="2.5s" repeatCount="indefinite" />
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="cx"
+                        values="38;40;36;38"
+                        dur="2.5s"
+                        repeatCount="indefinite"
+                      />
                     </circle>
                     {/* Œil droit */}
                     <circle cx="62" cy="38" r="5" fill="white">
-                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
                     </circle>
                     <circle cx="62" cy="38" r="2.5" fill="#1e1b4b">
-                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="cx" values="62;64;60;62" dur="2.5s" repeatCount="indefinite" />
+                      <animate
+                        attributeName="cy"
+                        values="38;35;38"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="cx"
+                        values="62;64;60;62"
+                        dur="2.5s"
+                        repeatCount="indefinite"
+                      />
                     </circle>
                     {/* Bouche — barre de scan */}
-                    <rect x="35" y="48" width="30" height="4" rx="2" fill="#a78bfa" opacity="0.8">
-                      <animate attributeName="y" values="48;45;48" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="width" values="30;20;30" dur="1.2s" repeatCount="indefinite" />
-                      <animate attributeName="x" values="35;40;35" dur="1.2s" repeatCount="indefinite" />
+                    <rect
+                      x="35"
+                      y="48"
+                      width="30"
+                      height="4"
+                      rx="2"
+                      fill="#a78bfa"
+                      opacity="0.8"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="48;45;48"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="width"
+                        values="30;20;30"
+                        dur="1.2s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="x"
+                        values="35;40;35"
+                        dur="1.2s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
                     {/* Corps */}
-                    <rect x="30" y="62" width="40" height="22" rx="6" fill="#7c3aed" opacity="0.85">
-                      <animate attributeName="y" values="62;59;62" dur="1.8s" repeatCount="indefinite" />
+                    <rect
+                      x="30"
+                      y="62"
+                      width="40"
+                      height="22"
+                      rx="6"
+                      fill="#7c3aed"
+                      opacity="0.85"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="62;59;62"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
                     {/* Bras gauche — en mouvement */}
-                    <rect x="12" y="64" width="16" height="6" rx="3" fill="#7c3aed" opacity="0.7">
-                      <animate attributeName="y" values="64;61;64" dur="1.8s" repeatCount="indefinite" />
-                      <animateTransform attributeName="transform" type="rotate" values="-5 20 67;5 20 67;-5 20 67" dur="1s" repeatCount="indefinite" />
+                    <rect
+                      x="12"
+                      y="64"
+                      width="16"
+                      height="6"
+                      rx="3"
+                      fill="#7c3aed"
+                      opacity="0.7"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="64;61;64"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animateTransform
+                        attributeName="transform"
+                        type="rotate"
+                        values="-5 20 67;5 20 67;-5 20 67"
+                        dur="1s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
                     {/* Bras droit — en mouvement */}
-                    <rect x="72" y="64" width="16" height="6" rx="3" fill="#7c3aed" opacity="0.7">
-                      <animate attributeName="y" values="64;61;64" dur="1.8s" repeatCount="indefinite" />
-                      <animateTransform attributeName="transform" type="rotate" values="5 80 67;-5 80 67;5 80 67" dur="1s" repeatCount="indefinite" />
+                    <rect
+                      x="72"
+                      y="64"
+                      width="16"
+                      height="6"
+                      rx="3"
+                      fill="#7c3aed"
+                      opacity="0.7"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="64;61;64"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animateTransform
+                        attributeName="transform"
+                        type="rotate"
+                        values="5 80 67;-5 80 67;5 80 67"
+                        dur="1s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
                     {/* Écran sur le corps — données qui défilent */}
-                    <rect x="37" y="66" width="26" height="14" rx="2" fill="#1e1b4b" opacity="0.6">
-                      <animate attributeName="y" values="66;63;66" dur="1.8s" repeatCount="indefinite" />
+                    <rect
+                      x="37"
+                      y="66"
+                      width="26"
+                      height="14"
+                      rx="2"
+                      fill="#1e1b4b"
+                      opacity="0.6"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="66;63;66"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
-                    <rect x="40" y="69" width="12" height="2" rx="1" fill="#34d399">
-                      <animate attributeName="y" values="69;66;69" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="width" values="12;18;8;12" dur="0.9s" repeatCount="indefinite" />
+                    <rect
+                      x="40"
+                      y="69"
+                      width="12"
+                      height="2"
+                      rx="1"
+                      fill="#34d399"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="69;66;69"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="width"
+                        values="12;18;8;12"
+                        dur="0.9s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
-                    <rect x="40" y="73" width="18" height="2" rx="1" fill="#34d399" opacity="0.6">
-                      <animate attributeName="y" values="73;70;73" dur="1.8s" repeatCount="indefinite" />
-                      <animate attributeName="width" values="18;10;16;18" dur="0.7s" repeatCount="indefinite" />
+                    <rect
+                      x="40"
+                      y="73"
+                      width="18"
+                      height="2"
+                      rx="1"
+                      fill="#34d399"
+                      opacity="0.6"
+                    >
+                      <animate
+                        attributeName="y"
+                        values="73;70;73"
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="width"
+                        values="18;10;16;18"
+                        dur="0.7s"
+                        repeatCount="indefinite"
+                      />
                     </rect>
                   </svg>
                 ) : (
                   <CloudUpload />
                 ),
-
                 variant: "outlined",
-
                 onClick: () => router.push("/ged/uploads"),
-
                 loading: false,
                 tooltip: hasActiveBatch
                   ? "Analyse IA en cours — cliquez pour voir la progression"
                   : "Voir le suivi des analyses IA de vos documents",
               },
-
               {
                 label: "Nouveau dossier",
-
                 icon: <CreateNewFolder />,
-
                 variant: "outlined",
-
                 onClick: handleCreateFolder,
-
                 loading: false,
-
-                tooltip: "Créer un nouveau dossier pour organiser vos documents",
+                tooltip:
+                  "Créer un nouveau dossier pour organiser vos documents",
               },
-
               {
                 label: "Importer",
-
                 icon: <CloudUpload />,
-
                 variant: "contained",
-
                 onClick: () => setUploadModalOpen(true),
-
                 loading: isLoadingFiles,
-
-                tooltip: "Importer un ou plusieurs documents depuis votre ordinateur",
+                tooltip:
+                  "Importer un ou plusieurs documents depuis votre ordinateur",
               },
             ]}
           />
@@ -1980,15 +1808,11 @@ export default function DocumentsPage() {
               breadcrumbs={[
                 {
                   label: "GED",
-
                   path: "/ged/documents",
-
                   icon: <Home fontSize="small" />,
                 },
-
                 ...breadcrumbs.map((folder) => ({
                   label: folder.name,
-
                   path: undefined,
                 })),
               ]}
@@ -2010,11 +1834,9 @@ export default function DocumentsPage() {
           <Box
             sx={{
               display: "grid",
-
               gridTemplateColumns: isEssential
                 ? "1fr"
                 : { xs: "1fr", lg: "1fr 320px" },
-
               gap: 3,
             }}
           >
@@ -2099,9 +1921,7 @@ export default function DocumentsPage() {
                     <Box
                       sx={{
                         px: 2,
-
                         borderBottom: "1px solid",
-
                         borderColor: "divider",
                       }}
                     >
@@ -2109,19 +1929,35 @@ export default function DocumentsPage() {
                         value={activeTab}
                         onChange={(_, v) => setActiveTab(v)}
                       >
-                        <Tooltip title="Afficher tous vos documents" arrow placement="top">
+                        <Tooltip
+                          title="Afficher tous vos documents"
+                          arrow
+                          placement="top"
+                        >
                           <Tab label="Tous" />
                         </Tooltip>
 
-                        <Tooltip title="Documents consultés ou modifiés récemment" arrow placement="top">
+                        <Tooltip
+                          title="Documents consultés ou modifiés récemment"
+                          arrow
+                          placement="top"
+                        >
                           <Tab label="Récents" />
                         </Tooltip>
 
-                        <Tooltip title="Documents marqués comme favoris" arrow placement="top">
+                        <Tooltip
+                          title="Documents marqués comme favoris"
+                          arrow
+                          placement="top"
+                        >
                           <Tab label="Favoris" />
                         </Tooltip>
 
-                        <Tooltip title="Documents partagés directement avec vous par d'autres utilisateurs" arrow placement="top">
+                        <Tooltip
+                          title="Documents partagés directement avec vous par d'autres utilisateurs"
+                          arrow
+                          placement="top"
+                        >
                           <Tab
                             label={
                               <Badge
@@ -2137,21 +1973,13 @@ export default function DocumentsPage() {
                                 sx={{
                                   "& .MuiBadge-badge": {
                                     fontSize: "10px",
-
                                     height: "18px",
-
                                     minWidth: "18px",
-
                                     padding: "0 6px",
-
                                     fontWeight: 700,
-
                                     borderRadius: "999px",
-
                                     border: "2px solid",
-
                                     borderColor: "background.paper",
-
                                     boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
                                   },
                                 }}
@@ -2164,7 +1992,11 @@ export default function DocumentsPage() {
                           />
                         </Tooltip>
 
-                        <Tooltip title="Documents partagés avec vos équipes" arrow placement="top">
+                        <Tooltip
+                          title="Documents partagés avec vos équipes"
+                          arrow
+                          placement="top"
+                        >
                           <Tab
                             label={
                               <Badge
@@ -2180,21 +2012,13 @@ export default function DocumentsPage() {
                                 sx={{
                                   "& .MuiBadge-badge": {
                                     fontSize: "10px",
-
                                     height: "18px",
-
                                     minWidth: "18px",
-
                                     padding: "0 6px",
-
                                     fontWeight: 700,
-
                                     borderRadius: "999px",
-
                                     border: "2px solid",
-
                                     borderColor: "background.paper",
-
                                     boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
                                   },
                                 }}
@@ -2290,9 +2114,7 @@ export default function DocumentsPage() {
                 onCategoryClick={(cat) =>
                   setSnackbar({
                     open: true,
-
                     message: `Catégorie: ${cat}`,
-
                     severity: "info",
                   })
                 }
@@ -2371,7 +2193,6 @@ export default function DocumentsPage() {
           onCreateShareLink={async (documentId, expiresAt) => {
             return await createShareLink({
               id: documentId,
-
               data: { expiresAt },
             });
           }}
@@ -2379,7 +2200,6 @@ export default function DocumentsPage() {
             await shareWithUsers(data);
 
             // Invalider le cache Redux
-
             dispatch(invalidateDocsCache());
 
             if (currentFolder) {
@@ -2387,7 +2207,6 @@ export default function DocumentsPage() {
             }
 
             // Rafraîchir les listes ("Tous" + "Partagés")
-
             await refetch();
 
             await refetchShared();
@@ -2397,7 +2216,6 @@ export default function DocumentsPage() {
               await documentService.deletePermission(permissionId);
 
               // Invalider le cache Redux
-
               dispatch(invalidateDocsCache());
 
               if (currentFolder) {
@@ -2408,17 +2226,13 @@ export default function DocumentsPage() {
 
               setSnackbar({
                 open: true,
-
                 message: "Accès révoqué avec succès",
-
                 severity: "success",
               });
             } catch (error) {
               setSnackbar({
                 open: true,
-
                 message: "Erreur lors de la révocation",
-
                 severity: "error",
               });
             }
@@ -2445,7 +2259,6 @@ export default function DocumentsPage() {
             onCreateShareLink={async (documentId, expiresAt) => {
               return await createShareLink({
                 id: documentId,
-
                 data: { expiresAt },
               });
             }}
@@ -2460,7 +2273,6 @@ export default function DocumentsPage() {
           onClose={() => setEditModalOpen(false)}
           onSuccess={() => {
             // Invalider le cache Redux
-
             dispatch(invalidateDocsCache());
 
             if (currentFolder) {
@@ -2471,9 +2283,7 @@ export default function DocumentsPage() {
 
             setSnackbar({
               open: true,
-
               message: "Document modifié avec succès",
-
               severity: "success",
             });
           }}
@@ -2530,9 +2340,7 @@ export default function DocumentsPage() {
           <DialogTitle
             sx={{
               display: "flex",
-
               justifyContent: "space-between",
-
               alignItems: "center",
             }}
           >
@@ -2601,9 +2409,7 @@ export default function DocumentsPage() {
           <DialogTitle
             sx={{
               display: "flex",
-
               justifyContent: "space-between",
-
               alignItems: "center",
             }}
           >
@@ -2656,7 +2462,6 @@ export default function DocumentsPage() {
                           size="small"
                           sx={{
                             bgcolor: categoryColors[value] + "20",
-
                             color: categoryColors[value],
                           }}
                         />
@@ -2847,11 +2652,8 @@ export default function DocumentsPage() {
               <Box
                 sx={{
                   borderTop: "1px solid",
-
                   borderColor: "divider",
-
                   pt: 2,
-
                   mt: 1,
                 }}
               >
@@ -2866,9 +2668,7 @@ export default function DocumentsPage() {
                 <Box
                   sx={{
                     display: "grid",
-
                     gridTemplateColumns: "1fr 1fr",
-
                     gap: 2,
                   }}
                 >
@@ -2915,7 +2715,10 @@ export default function DocumentsPage() {
           </DialogContent>
 
           <DialogActions sx={{ px: 3, py: 2, justifyContent: "space-between" }}>
-            <Tooltip title="Supprimer tous les filtres et revenir aux paramètres par défaut" arrow>
+            <Tooltip
+              title="Supprimer tous les filtres et revenir aux paramètres par défaut"
+              arrow
+            >
               <Button
                 color="inherit"
                 onClick={() => {
@@ -2946,10 +2749,15 @@ export default function DocumentsPage() {
 
             <Box sx={{ display: "flex", gap: 1 }}>
               <Tooltip title="Fermer sans appliquer les modifications" arrow>
-                <Button onClick={() => setFilterModalOpen(false)}>Annuler</Button>
+                <Button onClick={() => setFilterModalOpen(false)}>
+                  Annuler
+                </Button>
               </Tooltip>
 
-              <Tooltip title="Appliquer les filtres sélectionnés à la liste de documents" arrow>
+              <Tooltip
+                title="Appliquer les filtres sélectionnés à la liste de documents"
+                arrow
+              >
                 <Button
                   variant="contained"
                   onClick={() => {
@@ -2991,7 +2799,6 @@ export default function DocumentsPage() {
           PaperProps={{
             sx: {
               height: "90vh",
-
               maxHeight: "90vh",
             },
           }}
@@ -3029,25 +2836,15 @@ export default function DocumentsPage() {
             animate={{ opacity: 1 }}
             style={{
               position: "fixed",
-
               top: 0,
-
               left: 0,
-
               right: 0,
-
               bottom: 0,
-
               display: "flex",
-
               alignItems: "center",
-
               justifyContent: "center",
-
               backgroundColor: "rgba(255,255,255,0.8)",
-
               backdropFilter: "blur(4px)",
-
               zIndex: 9999,
             }}
           >
