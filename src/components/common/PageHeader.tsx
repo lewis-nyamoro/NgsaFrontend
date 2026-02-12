@@ -5,7 +5,7 @@
 
 'use client';
 
-import { Box, Typography, Button, Stack } from '@mui/material';
+import { Box, Typography, Button, Stack, Tooltip } from '@mui/material';
 import { ReactNode } from 'react';
 
 // ============================================
@@ -20,7 +20,7 @@ export interface PageHeaderAction {
   color?: 'primary' | 'secondary' | 'error' | 'warning' | 'info' | 'success';
   disabled?: boolean;
   loading?:  boolean;
-
+  tooltip?: string;
 }
 
 export interface PageHeaderProps {
@@ -61,20 +61,27 @@ export function PageHeader({ title, description, actions, loading, children }: P
 
       {actions && actions.length > 0 && (
         <Stack direction="row" spacing={2}>
-          {actions.map((action, index) => (
-            <Button
-              key={index}
-              loading= {loading}
-              variant={action.variant || 'outlined'}
-              color={action.color || 'primary'}
-              startIcon={action.icon}
-              onClick={action.onClick}
-              disabled={action.disabled}
-              size="small"
-            >
-              {action.label}
-            </Button>
-          ))}
+          {actions.map((action, index) => {
+            const button = (
+              <Button
+                key={index}
+                loading={loading}
+                variant={action.variant || 'outlined'}
+                color={action.color || 'primary'}
+                startIcon={action.icon}
+                onClick={action.onClick}
+                disabled={action.disabled}
+                size="small"
+              >
+                {action.label}
+              </Button>
+            );
+            return action.tooltip ? (
+              <Tooltip key={index} title={action.tooltip} arrow placement="bottom">
+                {button}
+              </Tooltip>
+            ) : button;
+          })}
         </Stack>
       )}
     </Box>

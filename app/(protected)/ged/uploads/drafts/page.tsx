@@ -78,7 +78,7 @@ export default function DraftsUploadsPage() {
 
           <Stack direction="row" spacing={1}>
             <Button variant="outlined" onClick={() => router.push('/ged/documents')}>Importer</Button>
-            <Button variant="contained" onClick={() => router.push('/ged/uploads')}>Suivi uploads</Button>
+            <Button variant="contained" onClick={() => router.push('/ged/uploads')}>suivi analyse IA</Button>
             <Button 
               variant="contained" 
               onClick={() => refreshActiveBatches}

@@ -28,7 +28,7 @@ export default function BatchDetailsPage() {
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip size="small" label={sseConnected ? 'SSE: connecté' : 'SSE: fallback polling'} color={sseConnected ? 'success' : 'default'} />
             <Button variant="outlined" onClick={() => router.push('/ged/uploads')}>
-              Suivi uploads
+              suivi analyse IA
             </Button>
             <Button variant="contained" onClick={refreshAll}>
               Rafraîchir

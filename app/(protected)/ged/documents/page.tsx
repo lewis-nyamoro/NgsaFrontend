@@ -43,6 +43,7 @@ import {
   ListItemText,
   OutlinedInput,
   CircularProgress,
+  Tooltip,
 } from "@mui/material";
 
 import { alpha } from "@mui/material/styles";
@@ -63,6 +64,7 @@ import {
   CreateNewFolder,
   Close,
   Home,
+  SmartToy,
 } from "@mui/icons-material";
 
 import { DocumentViewer } from "@/components/common/viewers/DocumentViewer";
@@ -142,6 +144,7 @@ import { PageNavigation } from "@/components/common/navigation";
 import { useAppDispatch } from "@/store/hooks";
 
 import { registerBatch } from "@/store/slices/uploadBatchesSlice";
+import type { UploadBatchTracking } from "@/features/uploads/types";
 
 import { invalidateCache as invalidateDocsCache } from "@/store/slices/documentsSlice";
 
@@ -340,6 +343,14 @@ export default function DocumentsPage() {
   const router = useRouter();
 
   const dispatch = useAppDispatch();
+
+  // Vérifier si un batch IA est en cours (UPLOADING ou AI_PROCESSING)
+  const hasActiveBatch = useAppSelector((state) => {
+    const batches = state.uploadBatches?.batchesById ?? {};
+    return Object.values(batches).some(
+      (b) => (b as UploadBatchTracking).status === 'UPLOADING' || (b as UploadBatchTracking).status === 'AI_PROCESSING'
+    );
+  });
 
   // Display mode
 
@@ -1844,15 +1855,84 @@ export default function DocumentsPage() {
             description="Organisez, recherchez et partagez vos documents"
             actions={[
               {
-                label: "Suivi uploads",
+                label: "suivi analyse IA",
 
-                icon: <CloudUpload />,
+                icon: hasActiveBatch ? (
+                  <svg width="26" height="26" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    {/* Tête du robot */}
+                    <rect x="25" y="20" width="50" height="40" rx="10" fill="#7c3aed">
+                      <animate attributeName="y" values="20;17;20" dur="1.8s" repeatCount="indefinite" />
+                    </rect>
+                    {/* Antenne */}
+                    <line x1="50" y1="20" x2="50" y2="10" stroke="#7c3aed" strokeWidth="3" strokeLinecap="round">
+                      <animate attributeName="y1" values="20;17;20" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="y2" values="10;7;10" dur="1.8s" repeatCount="indefinite" />
+                    </line>
+                    <circle cx="50" cy="8" r="4" fill="#f59e0b">
+                      <animate attributeName="cy" values="8;5;8" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="opacity" values="1;0.4;1" dur="0.8s" repeatCount="indefinite" />
+                    </circle>
+                    {/* Œil gauche */}
+                    <circle cx="38" cy="38" r="5" fill="white">
+                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
+                    </circle>
+                    <circle cx="38" cy="38" r="2.5" fill="#1e1b4b">
+                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="cx" values="38;40;36;38" dur="2.5s" repeatCount="indefinite" />
+                    </circle>
+                    {/* Œil droit */}
+                    <circle cx="62" cy="38" r="5" fill="white">
+                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
+                    </circle>
+                    <circle cx="62" cy="38" r="2.5" fill="#1e1b4b">
+                      <animate attributeName="cy" values="38;35;38" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="cx" values="62;64;60;62" dur="2.5s" repeatCount="indefinite" />
+                    </circle>
+                    {/* Bouche — barre de scan */}
+                    <rect x="35" y="48" width="30" height="4" rx="2" fill="#a78bfa" opacity="0.8">
+                      <animate attributeName="y" values="48;45;48" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="width" values="30;20;30" dur="1.2s" repeatCount="indefinite" />
+                      <animate attributeName="x" values="35;40;35" dur="1.2s" repeatCount="indefinite" />
+                    </rect>
+                    {/* Corps */}
+                    <rect x="30" y="62" width="40" height="22" rx="6" fill="#7c3aed" opacity="0.85">
+                      <animate attributeName="y" values="62;59;62" dur="1.8s" repeatCount="indefinite" />
+                    </rect>
+                    {/* Bras gauche — en mouvement */}
+                    <rect x="12" y="64" width="16" height="6" rx="3" fill="#7c3aed" opacity="0.7">
+                      <animate attributeName="y" values="64;61;64" dur="1.8s" repeatCount="indefinite" />
+                      <animateTransform attributeName="transform" type="rotate" values="-5 20 67;5 20 67;-5 20 67" dur="1s" repeatCount="indefinite" />
+                    </rect>
+                    {/* Bras droit — en mouvement */}
+                    <rect x="72" y="64" width="16" height="6" rx="3" fill="#7c3aed" opacity="0.7">
+                      <animate attributeName="y" values="64;61;64" dur="1.8s" repeatCount="indefinite" />
+                      <animateTransform attributeName="transform" type="rotate" values="5 80 67;-5 80 67;5 80 67" dur="1s" repeatCount="indefinite" />
+                    </rect>
+                    {/* Écran sur le corps — données qui défilent */}
+                    <rect x="37" y="66" width="26" height="14" rx="2" fill="#1e1b4b" opacity="0.6">
+                      <animate attributeName="y" values="66;63;66" dur="1.8s" repeatCount="indefinite" />
+                    </rect>
+                    <rect x="40" y="69" width="12" height="2" rx="1" fill="#34d399">
+                      <animate attributeName="y" values="69;66;69" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="width" values="12;18;8;12" dur="0.9s" repeatCount="indefinite" />
+                    </rect>
+                    <rect x="40" y="73" width="18" height="2" rx="1" fill="#34d399" opacity="0.6">
+                      <animate attributeName="y" values="73;70;73" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="width" values="18;10;16;18" dur="0.7s" repeatCount="indefinite" />
+                    </rect>
+                  </svg>
+                ) : (
+                  <CloudUpload />
+                ),
 
                 variant: "outlined",
 
                 onClick: () => router.push("/ged/uploads"),
 
                 loading: false,
+                tooltip: hasActiveBatch
+                  ? "Analyse IA en cours — cliquez pour voir la progression"
+                  : "Voir le suivi des analyses IA de vos documents",
               },
 
               {
@@ -1865,6 +1945,8 @@ export default function DocumentsPage() {
                 onClick: handleCreateFolder,
 
                 loading: false,
+
+                tooltip: "Créer un nouveau dossier pour organiser vos documents",
               },
 
               {
@@ -1877,6 +1959,8 @@ export default function DocumentsPage() {
                 onClick: () => setUploadModalOpen(true),
 
                 loading: isLoadingFiles,
+
+                tooltip: "Importer un ou plusieurs documents depuis votre ordinateur",
               },
             ]}
           />
@@ -2025,93 +2109,103 @@ export default function DocumentsPage() {
                         value={activeTab}
                         onChange={(_, v) => setActiveTab(v)}
                       >
-                        <Tab label="Tous" />
+                        <Tooltip title="Afficher tous vos documents" arrow placement="top">
+                          <Tab label="Tous" />
+                        </Tooltip>
 
-                        <Tab label="Récents" />
+                        <Tooltip title="Documents consultés ou modifiés récemment" arrow placement="top">
+                          <Tab label="Récents" />
+                        </Tooltip>
 
-                        <Tab label="Favoris" />
+                        <Tooltip title="Documents marqués comme favoris" arrow placement="top">
+                          <Tab label="Favoris" />
+                        </Tooltip>
 
-                        <Tab
-                          label={
-                            <Badge
-                              badgeContent={unreadCountUserDocument}
-                              color="error"
-                              max={99}
-                              invisible={unreadCountUserDocument <= 0}
-                              overlap="rectangular"
-                              anchorOrigin={{
-                                vertical: "top",
-                                horizontal: "right",
-                              }}
-                              sx={{
-                                "& .MuiBadge-badge": {
-                                  fontSize: "10px",
+                        <Tooltip title="Documents partagés directement avec vous par d'autres utilisateurs" arrow placement="top">
+                          <Tab
+                            label={
+                              <Badge
+                                badgeContent={unreadCountUserDocument}
+                                color="error"
+                                max={99}
+                                invisible={unreadCountUserDocument <= 0}
+                                overlap="rectangular"
+                                anchorOrigin={{
+                                  vertical: "top",
+                                  horizontal: "right",
+                                }}
+                                sx={{
+                                  "& .MuiBadge-badge": {
+                                    fontSize: "10px",
 
-                                  height: "18px",
+                                    height: "18px",
 
-                                  minWidth: "18px",
+                                    minWidth: "18px",
 
-                                  padding: "0 6px",
+                                    padding: "0 6px",
 
-                                  fontWeight: 700,
+                                    fontWeight: 700,
 
-                                  borderRadius: "999px",
+                                    borderRadius: "999px",
 
-                                  border: "2px solid",
+                                    border: "2px solid",
 
-                                  borderColor: "background.paper",
+                                    borderColor: "background.paper",
 
-                                  boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
-                                },
-                              }}
-                            >
-                              <Box sx={{ px: 0.5 }}>
-                                <span>Partagés</span>
-                              </Box>
-                            </Badge>
-                          }
-                        />
+                                    boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+                                  },
+                                }}
+                              >
+                                <Box sx={{ px: 0.5 }}>
+                                  <span>Partagés</span>
+                                </Box>
+                              </Badge>
+                            }
+                          />
+                        </Tooltip>
 
-                        <Tab
-                          label={
-                            <Badge
-                              badgeContent={unreadCountTeamDocument}
-                              color="error"
-                              max={99}
-                              invisible={unreadCountTeamDocument <= 0}
-                              overlap="rectangular"
-                              anchorOrigin={{
-                                vertical: "top",
-                                horizontal: "right",
-                              }}
-                              sx={{
-                                "& .MuiBadge-badge": {
-                                  fontSize: "10px",
+                        <Tooltip title="Documents partagés avec vos équipes" arrow placement="top">
+                          <Tab
+                            label={
+                              <Badge
+                                badgeContent={unreadCountTeamDocument}
+                                color="error"
+                                max={99}
+                                invisible={unreadCountTeamDocument <= 0}
+                                overlap="rectangular"
+                                anchorOrigin={{
+                                  vertical: "top",
+                                  horizontal: "right",
+                                }}
+                                sx={{
+                                  "& .MuiBadge-badge": {
+                                    fontSize: "10px",
 
-                                  height: "18px",
+                                    height: "18px",
 
-                                  minWidth: "18px",
+                                    minWidth: "18px",
 
-                                  padding: "0 6px",
+                                    padding: "0 6px",
 
-                                  fontWeight: 700,
+                                    fontWeight: 700,
 
-                                  borderRadius: "999px",
+                                    borderRadius: "999px",
 
-                                  border: "2px solid",
+                                    border: "2px solid",
 
-                                  borderColor: "background.paper",
+                                    borderColor: "background.paper",
 
-                                  boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
-                                },
-                              }}
-                            >
-                              <Box sx={{ px: 0.5 }}>
-                                <span>Reçus par équipe</span>
-                              </Box>
-                            </Badge>
-                          }
-                        />
+                                    boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+                                  },
+                                }}
+                              >
+                                <Box sx={{ px: 0.5 }}>
+                                  <span>Reçus par équipe</span>
+                                </Box>
+                              </Badge>
+                            }
+                          />
+                        </Tooltip>
                       </Tabs>
                     </Box>
                   )}
@@ -2446,9 +2540,11 @@ export default function DocumentsPage() {
               Renommer
             </Box>
 
-            <IconButton onClick={() => setRenameModalOpen(false)}>
-              <Close />
-            </IconButton>
+            <Tooltip title="Fermer" arrow>
+              <IconButton onClick={() => setRenameModalOpen(false)}>
+                <Close />
+              </IconButton>
+            </Tooltip>
           </DialogTitle>
 
           <DialogContent dividers>
@@ -2463,15 +2559,19 @@ export default function DocumentsPage() {
           </DialogContent>
 
           <DialogActions sx={{ px: 3, py: 2 }}>
-            <Button onClick={() => setRenameModalOpen(false)}>Annuler</Button>
+            <Tooltip title="Annuler le renommage" arrow>
+              <Button onClick={() => setRenameModalOpen(false)}>Annuler</Button>
+            </Tooltip>
 
-            <Button
-              variant="contained"
-              onClick={handleRename}
-              disabled={!newDocName}
-            >
-              Renommer
-            </Button>
+            <Tooltip title="Confirmer le nouveau nom du document" arrow>
+              <Button
+                variant="contained"
+                onClick={handleRename}
+                disabled={!newDocName}
+              >
+                Renommer
+              </Button>
+            </Tooltip>
           </DialogActions>
         </Dialog>
 
@@ -2522,9 +2622,11 @@ export default function DocumentsPage() {
               )}
             </Box>
 
-            <IconButton onClick={() => setFilterModalOpen(false)}>
-              <Close />
-            </IconButton>
+            <Tooltip title="Fermer les filtres" arrow>
+              <IconButton onClick={() => setFilterModalOpen(false)}>
+                <Close />
+              </IconButton>
+            </Tooltip>
           </DialogTitle>
 
           <DialogContent dividers>
@@ -2813,46 +2915,52 @@ export default function DocumentsPage() {
           </DialogContent>
 
           <DialogActions sx={{ px: 3, py: 2, justifyContent: "space-between" }}>
-            <Button
-              color="inherit"
-              onClick={() => {
-                setFilterCategories([]);
-
-                setFilterYear("");
-
-                setFilterTags([]);
-
-                setFilterAuthor("");
-
-                setFilterCompany("");
-
-                setFilterRoadmaps([]);
-
-                setFilterExtensions([]);
-
-                setSortBy("createdAt");
-
-                setSortDirection("DESC");
-
-                setPage(0);
-              }}
-            >
-              Réinitialiser tout
-            </Button>
-
-            <Box sx={{ display: "flex", gap: 1 }}>
-              <Button onClick={() => setFilterModalOpen(false)}>Annuler</Button>
-
+            <Tooltip title="Supprimer tous les filtres et revenir aux paramètres par défaut" arrow>
               <Button
-                variant="contained"
+                color="inherit"
                 onClick={() => {
-                  setPage(0);
+                  setFilterCategories([]);
 
-                  setFilterModalOpen(false);
+                  setFilterYear("");
+
+                  setFilterTags([]);
+
+                  setFilterAuthor("");
+
+                  setFilterCompany("");
+
+                  setFilterRoadmaps([]);
+
+                  setFilterExtensions([]);
+
+                  setSortBy("createdAt");
+
+                  setSortDirection("DESC");
+
+                  setPage(0);
                 }}
               >
-                Appliquer les filtres
+                Réinitialiser tout
               </Button>
+            </Tooltip>
+
+            <Box sx={{ display: "flex", gap: 1 }}>
+              <Tooltip title="Fermer sans appliquer les modifications" arrow>
+                <Button onClick={() => setFilterModalOpen(false)}>Annuler</Button>
+              </Tooltip>
+
+              <Tooltip title="Appliquer les filtres sélectionnés à la liste de documents" arrow>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    setPage(0);
+
+                    setFilterModalOpen(false);
+                  }}
+                >
+                  Appliquer les filtres
+                </Button>
+              </Tooltip>
             </Box>
           </DialogActions>
         </Dialog>
