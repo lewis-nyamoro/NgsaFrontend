@@ -49,6 +49,8 @@ export interface UploadMultiRequest {
   files: File[];
   planId?: string;
   sourceType: string;
+  isPublicForDepartment?: boolean;
+  isPublicForAllDepartment?: boolean;
   departmentId?: string;
 }
 

@@ -14,6 +14,7 @@ import { Search, FilterList, Inbox, Send, Schedule, Archive, Visibility, Reply, 
 import { useModal } from '@/hooks/useModal';
 import { useSnackbar } from '@/hooks/useSnackbar';
 import { useCourriers } from '@/features/courriers/hooks/useCourriers';
+import { extractErrorMessage } from '@/lib/errorUtils';
 
 // Common Components
 import { PageContainer } from '@/components/common/layout/PageContainer';
@@ -107,12 +108,7 @@ export default function CourriersPage() {
       await refetch(); // Rafraîchir la liste
       snackbar.showSuccess('Courrier créé avec succès');
     } catch (error) {
-      console.error('Erreur lors de la création du courrier:', error);
-      snackbar.showError(
-        error instanceof Error 
-          ? error.message 
-          : 'Erreur lors de la création du courrier'
-      );
+      snackbar.showError(extractErrorMessage(error, 'Erreur lors de la création du courrier'));
     }
   };
 
@@ -123,12 +119,7 @@ export default function CourriersPage() {
         courrier.starred ? 'Retiré des favoris' : 'Ajouté aux favoris'
       );
     } catch (error) {
-      console.error('Erreur lors de la mise à jour des favoris:', error);
-      snackbar.showError(
-        error instanceof Error
-          ? error.message
-          : 'Erreur lors de la mise à jour'
-      );
+      snackbar.showError(extractErrorMessage(error, 'Erreur lors de la mise à jour'));
     }
   };
 
@@ -140,12 +131,7 @@ export default function CourriersPage() {
       snackbar.showSuccess('Marqué comme traité');
       viewModal.close()
     } catch (error) {
-      console.error('Erreur lors du traitement:', error);
-      snackbar.showError(
-        error instanceof Error
-          ? error.message
-          : 'Erreur lors du traitement'
-      );
+      snackbar.showError(extractErrorMessage(error, 'Erreur lors du traitement'));
     }
   };
 
@@ -157,12 +143,7 @@ export default function CourriersPage() {
       setMenuAnchor(null);
       snackbar.showSuccess('Courrier archivé');
     } catch (error) {
-      console.error('Erreur lors de l\'archivage:', error);
-      snackbar.showError(
-        error instanceof Error
-          ? error.message
-          : 'Erreur lors de l\'archivage'
-      );
+      snackbar.showError(extractErrorMessage(error, "Erreur lors de l'archivage"));
     }
   };
 
@@ -174,12 +155,7 @@ export default function CourriersPage() {
       deleteModal.close();
       snackbar.showInfo('Courrier supprimé');
     } catch (error) {
-      console.error('Erreur lors de la suppression:', error);
-      snackbar.showError(
-        error instanceof Error
-          ? error.message
-          : 'Erreur lors de la suppression'
-      );
+      snackbar.showError(extractErrorMessage(error, 'Erreur lors de la suppression'));
     }
   };
 
@@ -191,12 +167,7 @@ export default function CourriersPage() {
       replyModal.close();
       snackbar.showSuccess('Réponse envoyée avec succès');
     } catch (error) {
-      console.error('Erreur lors de l\'envoi de la réponse:', error);
-      snackbar.showError(
-        error instanceof Error
-          ? error.message
-          : 'Erreur lors de l\'envoi de la réponse'
-      );
+      snackbar.showError(extractErrorMessage(error, "Erreur lors de l'envoi de la réponse"));
     }
   };
 
@@ -212,12 +183,7 @@ export default function CourriersPage() {
       forwardModal.close();
       snackbar.showSuccess('Courrier transféré avec succès');
     } catch (error) {
-      console.error('Erreur lors du transfert:', error);
-      snackbar.showError(
-        error instanceof Error
-          ? error.message
-          : 'Erreur lors du transfert'
-      );
+      snackbar.showError(extractErrorMessage(error, 'Erreur lors du transfert'));
     }
   };
 

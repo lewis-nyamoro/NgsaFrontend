@@ -111,6 +111,7 @@ import {
 } from "@/features/documents/components";
 
 import { useFolders } from "@/features/documents/hooks/useFolders";
+import { useStorageInfo } from "@/features/documents/hooks/useStorageInfo";
 
 import type { Folder } from "@/types/folder";
 
@@ -156,6 +157,8 @@ import { invalidateCache as invalidateDocsCache } from "@/store/slices/documents
 import { invalidateFolderDocumentsCache } from "@/store/slices/foldersSlice";
 
 import { QuickShareFormData } from "@/features/documents/components/DocumentUploadModal";
+import { isFileAllowed } from "@/features/documents/utils/fileValidation";
+import { extractErrorMessage, extractUploadErrorMessage } from "@/lib/errorUtils";
 
 import { useNotifications } from "@/lib/notifications";
 import {
@@ -286,6 +289,17 @@ const fileTypeColors: Record<string, string> = {
   other: "#6C7A86",
 };
 
+const STORAGE_COLORS = [
+  "#3385F0",
+  "#099F69",
+  "#F68D2A",
+  "#A641FA",
+  "#0DA6D6",
+  "#77878F",
+  "#EF4444",
+  "#F59E0B",
+];
+
 // ============================================
 
 // COMPONENT
@@ -331,6 +345,22 @@ export default function DocumentsPage() {
 
 
   const [canShowInfoBatchCompletionStatus, setCanShowInfoBatchCompletionStatus] = useState(false);
+  const prevHasActiveBatchRef = useRef(false);
+
+  useEffect(() => {
+    const wasActive = prevHasActiveBatchRef.current;
+    prevHasActiveBatchRef.current = hasActiveBatch;
+
+    if (wasActive && !hasActiveBatch) {
+      setSnackbar({
+        open: true,
+        message: "Analyse IA terminée — vos documents sont prêts",
+        severity: "success",
+      });
+      refetch();
+    }
+  }, [hasActiveBatch]);
+
   // Gérer le paramètre tab dans l'URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -785,7 +815,7 @@ export default function DocumentsPage() {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: "Erreur lors du retrait du document",
+        message: extractErrorMessage(error, "Erreur lors du retrait du document"),
         severity: "error",
       });
     }
@@ -808,7 +838,7 @@ export default function DocumentsPage() {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: "Erreur lors du déplacement",
+        message: extractErrorMessage(error, "Erreur lors du déplacement"),
         severity: "error",
       });
     }
@@ -860,9 +890,7 @@ export default function DocumentsPage() {
         severity: "success",
       });
     } catch (error) {
-      console.error("[Move] Error during move operation:", error);
-
-      // En cas d'erreur, l'exception est propagée à la modale
+      // L'exception est propagée à la modale
       throw error;
     }
   };
@@ -891,7 +919,7 @@ export default function DocumentsPage() {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: "Erreur lors de la suppression du dossier",
+        message: extractErrorMessage(error, "Erreur lors de la suppression du dossier"),
         severity: "error",
       });
     }
@@ -929,10 +957,10 @@ export default function DocumentsPage() {
       setSelectedFolder(null);
 
       setParentFolderForCreation(null);
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || "Erreur lors de l'opération",
+        message: extractErrorMessage(error, "Erreur lors de l'opération"),
         severity: "error",
       });
     }
@@ -964,9 +992,13 @@ export default function DocumentsPage() {
 
     setViewModalOpen(true);
 
-    await markAsSeen(doc.id);
+    if (doc.isNew) {
+      await markAsSeen(doc.id);
+    }
 
-    await markDocumentAsRead(doc.id);
+    if (!doc.isRead) {
+      await markDocumentAsRead(doc.id);
+    }
   };
 
   const handleDocumentTeamTableClick = async (doc: Document) => {
@@ -978,7 +1010,7 @@ export default function DocumentsPage() {
       await markAsSeen(doc.id);
     }
 
-    if (doc.isRead) {
+    if (!doc.isRead) {
       await markDocumentAsRead(doc.id);
     }
   };
@@ -1009,10 +1041,10 @@ export default function DocumentsPage() {
         message: doc.isFavorite ? "Retiré des favoris" : "Ajouté aux favoris",
         severity: "success",
       });
-    } catch {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: "Erreur lors de la mise à jour",
+        message: extractErrorMessage(error, "Erreur lors de la mise à jour"),
         severity: "error",
       });
     }
@@ -1073,10 +1105,10 @@ export default function DocumentsPage() {
           severity: "info",
         });
       }
-    } catch {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: "Erreur lors de la suppression",
+        message: extractErrorMessage(error, "Erreur lors de la suppression"),
         severity: "error",
       });
     }
@@ -1091,10 +1123,10 @@ export default function DocumentsPage() {
       });
 
       await downloadDocument(doc.id, doc.fileName);
-    } catch {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: "Erreur lors du téléchargement",
+        message: extractErrorMessage(error, "Erreur lors du téléchargement"),
         severity: "error",
       });
     }
@@ -1126,10 +1158,9 @@ export default function DocumentsPage() {
           category: data.category || undefined,
           description: data.description || undefined,
           tags: data.tags.length > 0 ? data.tags : undefined,
-          isMomentFort: data.isMomentFort,
-          isRoutine: data.isRoutine,
+          isPublicForDepartment: data.isPublicForDepartment,
+          isPublicForAllDepartment: data.isPublicForAllDepartment,
           deadLine: data.deadLine ? data.deadLine.toDate() : undefined, // Convert Dayjs to Date
-
           planId: data.planId || undefined,
           sourceType: data.sourceType || undefined,
           useAI: data.useAI,
@@ -1158,6 +1189,8 @@ export default function DocumentsPage() {
           files: data.files,
           sourceType: data.sourceType,
           planId: data.planId || undefined,
+          isPublicForDepartment: data.isPublicForDepartment,
+          isPublicForAllDepartment: data.isPublicForAllDepartment,
         });
 
         dispatch(registerBatch(res));
@@ -1182,15 +1215,14 @@ export default function DocumentsPage() {
         router.push(`/ged/uploads/batch/${res.batchId}`);
       }
     } catch (error) {
-      console.error("Upload error:", error);
-
       setSnackbar({
         open: true,
-        message: "Erreur lors de l'import du document",
+        message: extractUploadErrorMessage(error),
         severity: "error",
       });
     } finally {
       setIsBatchUploading(false);
+      setIsLoadingFiles(false);
     }
   };
 
@@ -1231,12 +1263,9 @@ export default function DocumentsPage() {
         severity: "success",
       });
     } catch (error) {
-      console.error("Quick share error:", error);
-
-      // En cas d'erreur, afficher le message mais garder le modal ouvert
       setSnackbar({
         open: true,
-        message: "Erreur lors du partage du document",
+        message: extractUploadErrorMessage(error),
         severity: "error",
       });
     } finally {
@@ -1297,43 +1326,46 @@ export default function DocumentsPage() {
 
   // ============================================
 
-  // Calculate storage data by file type
-  const storageData = React.useMemo(() => {
-    const typeMap: Record<string, number> = {};
+  // Calculate total storage used (fallback local)
+  const totalStorageUsed = useMemo(() => {
+    return documents.reduce((acc, d) => acc + (d.fileSize || 0), 0);
+  }, [documents]);
 
+  // Storage info from server (with local fallback)
+  const { storageInfo } = useStorageInfo(totalStorageUsed);
+
+  // storageData pour le donut : données réelles du scan physique si disponibles,
+  // sinon fallback sur les métadonnées des documents
+  const storageData = React.useMemo(() => {
+    if (storageInfo.byType && storageInfo.byType.length > 0) {
+      return storageInfo.byType.map((item, i) => ({
+        name: item.name,
+        value: item.percent,
+        label: item.formatted,
+        color: STORAGE_COLORS[i % STORAGE_COLORS.length],
+      }));
+    }
+
+    // Fallback : calcul depuis les métadonnées documents
+    const typeMap: Record<string, number> = {};
     documents.forEach((doc) => {
       const mimeType = doc.mimeType || doc.fileType || "other";
-
       let category = "Autres";
-
       if (mimeType.includes("pdf")) category = "PDF";
       else if (mimeType.includes("image")) category = "Images";
       else if (mimeType.includes("video")) category = "Vidéos";
-      else if (mimeType.includes("word") || mimeType.includes("document"))
-        category = "Documents";
-      else if (mimeType.includes("sheet") || mimeType.includes("excel"))
-        category = "Tableurs";
-
+      else if (mimeType.includes("word") || mimeType.includes("document")) category = "Documents";
+      else if (mimeType.includes("sheet") || mimeType.includes("excel")) category = "Tableurs";
       typeMap[category] = (typeMap[category] || 0) + (doc.fileSize || 0);
     });
-
     const total = Object.values(typeMap).reduce((a, b) => a + b, 0) || 1;
-
-    const colors = [
-      "#3385F0",
-      "#099F69",
-      "#F68D2A",
-      "#A641FA",
-      "#0DA6D6",
-      "#77878F",
-    ];
-
     return Object.entries(typeMap).map(([name, bytes], i) => ({
       name,
       value: Math.round((bytes / total) * 100),
-      color: colors[i % colors.length],
+      label: formatFileSize(bytes),
+      color: STORAGE_COLORS[i % STORAGE_COLORS.length],
     }));
-  }, [documents]);
+  }, [storageInfo.byType, documents]);
 
   // Calculate category stats
   const categoryStats = React.useMemo(() => {
@@ -1358,16 +1390,6 @@ export default function DocumentsPage() {
       .slice(0, 5); // Top 5 categories
   }, [documents]);
 
-  // Calculate total storage used
-  const totalStorageUsed = useMemo(() => {
-    return documents.reduce((acc, d) => acc + (d.fileSize || 0), 0);
-  }, [documents]);
-
-  // Storage info for sidebar (assuming 50GB total)
-  const totalStorageBytes = 50 * 1024 * 1024 * 1024; // 50 GB
-
-  const usagePercent = (totalStorageUsed / totalStorageBytes) * 100;
-
   // Stats cards
   const stats: StatItem[] = [
     {
@@ -1384,7 +1406,7 @@ export default function DocumentsPage() {
     },
     {
       label: "Espace utilisé",
-      value: formatFileSize(totalStorageUsed),
+      value: storageInfo.usedFormatted,
       icon: <CloudUpload />,
       color: "#099F69",
     },
@@ -1532,7 +1554,20 @@ export default function DocumentsPage() {
 
         if (allFiles.length === 0) return;
 
-        setUploadFiles(allFiles);
+        const acceptedFiles = allFiles.filter(isFileAllowed);
+        const rejectedFiles = allFiles.filter((f) => !isFileAllowed(f));
+
+        if (rejectedFiles.length > 0) {
+          setSnackbar({
+            open: true,
+            message: `Format non autorisé : ${rejectedFiles.map((f) => f.name).join(", ")}`,
+            severity: "error",
+          });
+        }
+
+        if (acceptedFiles.length === 0) return;
+
+        setUploadFiles(acceptedFiles);
 
         setUploadModalOpen(true);
       } finally {
@@ -2160,9 +2195,9 @@ export default function DocumentsPage() {
               <DocumentSidebar
                 storageData={storageData}
                 categoryData={categoryStats}
-                usedStorage={formatFileSize(totalStorageUsed)}
-                totalStorage="50 GB"
-                usagePercent={usagePercent}
+                usedStorage={storageInfo.usedFormatted}
+                totalStorage={storageInfo.totalFormatted}
+                usagePercent={storageInfo.usagePercent}
                 onUploadClick={() => setUploadModalOpen(true)}
                 onCategoryClick={(cat) =>
                   setSnackbar({
@@ -2284,7 +2319,7 @@ export default function DocumentsPage() {
             } catch (error) {
               setSnackbar({
                 open: true,
-                message: "Erreur lors de la révocation",
+                message: extractErrorMessage(error, "Erreur lors de la révocation"),
                 severity: "error",
               });
             }

@@ -166,7 +166,15 @@ class SSEClient {
           const data: DocumentShareData = JSON.parse(event.data);
           this.emit('document-upload', data);
         } catch { /* ignore parsing errors */ }
-        break;                                
+        break;    
+      
+      case 'document-updated':
+        try {
+          const data: DocumentShareData = JSON.parse(event.data);
+          this.emit('document-updated', data);
+        } catch { /* ignore parsing errors */ }
+        break;    
+         
 
       case 'heartbeat':
         this.emit('heartbeat', { timestamp: new Date().toISOString() });

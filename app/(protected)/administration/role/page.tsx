@@ -34,6 +34,7 @@ import { AdminDataTable, Column } from '@/components/common/admin/AdminDataTable
 import { AdminFormModal } from '@/components/common/admin/AdminFormModal';
 import { roleService } from '@/features/administration/services/roleService';
 import type { Role, Permission, CreateRoleDTO, UpdateRoleDTO } from '@/features/administration/types';
+import { extractErrorMessage } from '@/lib/errorUtils';
 
 export default function RolesPage() {
   const theme = useTheme();
@@ -71,10 +72,10 @@ export default function RolesPage() {
       setRoles(rolesData);
       setFilteredRoles(rolesData);
       setPermissions(permissionsData);
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors du chargement des données',
+        message: extractErrorMessage(error, 'Erreur lors du chargement des données'),
         severity: 'error',
       });
     } finally {
@@ -158,10 +159,10 @@ export default function RolesPage() {
 
       setFormOpen(false);
       loadData();
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors de l\'enregistrement',
+        message: extractErrorMessage(error, "Erreur lors de l'enregistrement"),
         severity: 'error',
       });
     } finally {
@@ -183,10 +184,10 @@ export default function RolesPage() {
       });
       setDeleteDialogOpen(false);
       loadData();
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors de la suppression',
+        message: extractErrorMessage(error, 'Erreur lors de la suppression'),
         severity: 'error',
       });
     } finally {

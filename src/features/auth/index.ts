@@ -9,4 +9,3 @@ export * from './types';
 export { authService } from './services/authService';
 
 // Hooks
-export { useAuth } from './hooks/useAuth';

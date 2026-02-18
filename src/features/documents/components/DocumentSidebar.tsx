@@ -26,6 +26,7 @@ export interface StorageData {
   name: string;
   value: number;
   color: string;
+  label?: string;
 }
 
 export interface CategoryData {
@@ -138,14 +139,18 @@ export function DocumentSidebar({
         <Box sx={{ mb: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
             <Typography variant="body2" color="text.secondary">
-              {usedStorage} / {totalStorage}
+              {totalStorage === '—'
+                ? `${usedStorage} utilisé`
+                : `${usedStorage} / ${totalStorage}`}
             </Typography>
-            <Typography variant="body2" fontWeight={600}>
-              {usagePercent}%
-            </Typography>
+            {totalStorage !== '—' && (
+              <Typography variant="body2" fontWeight={600}>
+                {usagePercent}%
+              </Typography>
+            )}
           </Box>
           <LinearProgress
-            variant="determinate"
+            variant={totalStorage === '—' ? 'indeterminate' : 'determinate'}
             value={usagePercent}
             sx={{ height: 8, borderRadius: 4, bgcolor: 'grey.200' }}
           />
@@ -174,7 +179,14 @@ export function DocumentSidebar({
                 <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: item.color }} />
                 <Typography variant="body2">{item.name}</Typography>
               </Box>
-              <Typography variant="body2" fontWeight={600}>{item.value}%</Typography>
+              <Box sx={{ textAlign: 'right' }}>
+                {item.label && (
+                  <Typography variant="caption" color="text.secondary" display="block" lineHeight={1}>
+                    {item.label}
+                  </Typography>
+                )}
+                <Typography variant="body2" fontWeight={600}>{item.value}%</Typography>
+              </Box>
             </Box>
           ))}
         </Stack>

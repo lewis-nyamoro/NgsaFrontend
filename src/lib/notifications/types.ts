@@ -31,7 +31,7 @@ export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'err
  * - heartbeat: Signal de vie pour maintenir la connexion
  * - error: Une erreur s'est produite
  */
-export type SSEEventType = 'connected' | 'document-shared' | 'heartbeat' | 'error' | 'document-upload';
+export type SSEEventType = 'connected' | 'document-shared' | 'heartbeat' | 'error' | 'document-upload' | 'document-updated';
 
 /**
  * Canaux de distribution des notifications

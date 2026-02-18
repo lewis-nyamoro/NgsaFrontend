@@ -54,8 +54,8 @@ export function useDocuments(params?: DocumentsQueryParams) {
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 2, // Retry 2 fois en cas d'échec
     retryDelay: 1000, // Attendre 1s entre les retries
-    refetchOnWindowFocus: false, // Éviter les refetch au focus
-    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   /**
@@ -227,7 +227,6 @@ export function useDocuments(params?: DocumentsQueryParams) {
       return { previousData };
     },
     onError: (err, id, context: any) => {
-      // Rollback en cas d'erreur
       if (context?.previousData) {
         queryClient.setQueryData(
           [...QUERY_KEYS.documentsList, params],
@@ -235,12 +234,6 @@ export function useDocuments(params?: DocumentsQueryParams) {
         );
       }
       console.error("error on markAsSeen", err);
-    },
-    onSettled: () => {
-      // Refetch pour s'assurer que les données sont à jour
-      queryClient.invalidateQueries({
-        queryKey: [...QUERY_KEYS.documentsList, params],
-      });
     },
   });
 
@@ -292,11 +285,6 @@ export function useDocuments(params?: DocumentsQueryParams) {
         );
       }
       console.error("error on markDocumentAsRead", err);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: [...QUERY_KEYS.documentsList, params],
-      });
     },
   });
 

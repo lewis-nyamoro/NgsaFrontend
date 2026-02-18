@@ -33,6 +33,7 @@ import { userService } from '@/features/administration/services/userService';
 import { departmentService } from '@/features/administration/services/departmentService';
 import { roleService } from '@/features/administration/services/roleService';
 import type { AdminUser, CreateUserDTO, UpdateUserDTO, Department, Role } from '@/features/administration/types';
+import { extractErrorMessage } from '@/lib/errorUtils';
 
 export default function UsersPage() {
   const theme = useTheme();
@@ -77,10 +78,10 @@ export default function UsersPage() {
       setFilteredUsers(usersData);
       setDepartments(departmentsData);
       setRoles(rolesData);
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors du chargement des données',
+        message: extractErrorMessage(error, 'Erreur lors du chargement des données'),
         severity: 'error',
       });
     } finally {
@@ -167,10 +168,10 @@ export default function UsersPage() {
         });
       }
       loadData();
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors de la modification',
+        message: extractErrorMessage(error, 'Erreur lors de la modification'),
         severity: 'error',
       });
     }
@@ -185,10 +186,10 @@ export default function UsersPage() {
         message: 'Mot de passe réinitialisé avec succès',
         severity: 'success',
       });
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors de la réinitialisation',
+        message: extractErrorMessage(error, 'Erreur lors de la réinitialisation'),
         severity: 'error',
       });
     }
@@ -228,10 +229,10 @@ export default function UsersPage() {
 
       setFormOpen(false);
       loadData();
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors de l\'enregistrement',
+        message: extractErrorMessage(error, "Erreur lors de l'enregistrement"),
         severity: 'error',
       });
     } finally {
@@ -253,10 +254,10 @@ export default function UsersPage() {
       });
       setDeleteDialogOpen(false);
       loadData();
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || 'Erreur lors de la suppression',
+        message: extractErrorMessage(error, 'Erreur lors de la suppression'),
         severity: 'error',
       });
     } finally {

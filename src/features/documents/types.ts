@@ -107,6 +107,8 @@ export interface Document {
   isRead?: boolean;
   permissions?: SharePermission[];
   deadLineAsString?: string; // Format date string alternative
+  isPublicForDepartment?: boolean;
+  isPublicForAllDepartments?: boolean;                
 }
 
 export interface TeamShareResponse {
@@ -278,8 +280,8 @@ export const UploadDocumentSchema = z.object({
   category: z.string().optional(),
   description: z.string().optional(),
   tags: z.array(z.string()).optional(),
-  isMomentFort: z.boolean().optional(),
-  isRoutine: z.boolean().optional(),
+  isPublicForDepartment: z.boolean().optional(),
+  isPublicForAllDepartment: z.boolean().optional(),
   deadLine: z.date().optional(),
   planId: z.string().optional(),
   sourceType: z.string().optional(),
@@ -312,6 +314,8 @@ export const UpdateDocumentSchema = z.object({
   deadLine: z.string().optional(), // ISO date string
   summary: z.string().optional(),
   active: z.boolean().optional(),
+  isPublicForDepartment: z.boolean().optional(),
+  isPublicForAllDepartments: z.boolean().optional(),
 });
 
 export type UpdateDocumentRequest = z.infer<typeof UpdateDocumentSchema>;
@@ -362,6 +366,8 @@ export interface UpdateDocumentResponse {
   deadLineAsDate: number | null;
   deadLineValid: boolean;
   momentFort: boolean;
+  isPublicForDepartment: boolean;
+  isPublicForAllDepartments: boolean;
 }
 
 // Response from upload endpoint (matches API response)
@@ -545,3 +551,19 @@ export const formatFileSize = (bytes: number): string => {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 };
+
+export interface StorageTypeItem {
+  name: string;
+  bytes: number;
+  formatted: string;
+  percent: number;
+}
+
+export interface StorageInfo {
+  usedBytes: number;
+  totalBytes: number;
+  usedFormatted: string;
+  totalFormatted: string;
+  usagePercent: number;
+  byType?: StorageTypeItem[];
+}

@@ -46,6 +46,7 @@ import type {
 } from "@/features/administration/types";
 import { PageTransition } from "@/components/common/transitions";
 import { useAppSelector } from "@/store/hooks";
+import { extractErrorMessage } from "@/lib/errorUtils";
 
 export default function DepartmentsPage() {
   const theme = useTheme();
@@ -174,10 +175,10 @@ const mockCompanies = [
       }
 
       setFormOpen(false);
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || "Erreur lors de l'enregistrement",
+        message: extractErrorMessage(error, "Erreur lors de l'enregistrement"),
         severity: "error",
       });
     }
@@ -195,10 +196,10 @@ const mockCompanies = [
         severity: "success",
       });
       setDeleteDialogOpen(false);
-    } catch (error: any) {
+    } catch (error) {
       setSnackbar({
         open: true,
-        message: error.message || "Erreur lors de la suppression",
+        message: extractErrorMessage(error, "Erreur lors de la suppression"),
         severity: "error",
       });
     }

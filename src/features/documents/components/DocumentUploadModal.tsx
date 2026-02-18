@@ -65,7 +65,7 @@ import { setCredentials, setLoading } from '@/store/slices/authSlice';
 import { authService } from '@/features/auth/services/authService';
 import { json } from 'stream/consumers';
 import { Department } from '../types';
-
+import { ACCEPT_ATTRIBUTE, isFileAllowed } from '../utils/fileValidation';
 
 // ============================================
 // TYPES
@@ -76,8 +76,8 @@ export interface UploadFormData {
   category: string;
   description: string;
   tags: string[];
-  isSharedToDepartement: boolean;
-  isSharedToOtherDepartement: boolean;
+  isPublicForDepartment: boolean;
+  isPublicForAllDepartment: boolean;
   deadLine: Dayjs | null;
   planId: string;
   sourceType: string;
@@ -175,6 +175,7 @@ export function DocumentUploadModal({
 
   // Form state
   const [files, setFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
 
   // Synchronize files state with uploadFiles prop
   useEffect(() => {
@@ -186,8 +187,8 @@ export function DocumentUploadModal({
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
-  const [isSharedToDepartement, setIsSharedToDepartement] = useState(false);
-  const [isSharedToOtherDepartement, setIsSharedToOtherDepartement] = useState(false);
+  const [isPublicForDepartment, setIsPublicForDepartment] = useState(false);
+  const [isPublicForAllDepartment, setIsPublicForAllDepartment] = useState(false);
   const [isRoutine, setIsRoutine] = useState(false);
   const [deadLine, setDeadLine] = useState<Dayjs | null>(null);
   const [planId, setPlanId] = useState('');
@@ -245,7 +246,16 @@ export function DocumentUploadModal({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      setFiles(Array.from(e.target.files));
+      const all = Array.from(e.target.files);
+      const rejected = all.filter((f) => !isFileAllowed(f));
+      const accepted = all.filter(isFileAllowed);
+      if (rejected.length > 0) {
+        setFileError(`Format non autorisé : ${rejected.map((f) => f.name).join(', ')}`);
+      } else {
+        setFileError(null);
+      }
+      if (accepted.length > 0) setFiles(accepted);
+      e.target.value = '';
     }
   };
 
@@ -266,8 +276,8 @@ export function DocumentUploadModal({
     setCategory('');
     setDescription('');
     setTags([]);
-    setIsSharedToDepartement(false);
-    setIsSharedToOtherDepartement(false);
+    setIsPublicForDepartment(false);
+    setIsPublicForAllDepartment(false);
     setDeadLine(null);
     setError(null);
     setSuccess(null);
@@ -284,8 +294,8 @@ export function DocumentUploadModal({
         category,
         description,
         tags,
-        isSharedToDepartement,
-        isSharedToOtherDepartement,
+        isPublicForDepartment,
+        isPublicForAllDepartment,
         deadLine,
         planId,
         sourceType,
@@ -344,7 +354,15 @@ export function DocumentUploadModal({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      setFiles(Array.from(e.dataTransfer.files));
+      const all = Array.from(e.dataTransfer.files);
+      const rejected = all.filter((f) => !isFileAllowed(f));
+      const accepted = all.filter(isFileAllowed);
+      if (rejected.length > 0) {
+        setFileError(`Format non autorisé : ${rejected.map((f) => f.name).join(', ')}`);
+      } else {
+        setFileError(null);
+      }
+      if (accepted.length > 0) setFiles(accepted);
     }
   };
 
@@ -498,9 +516,16 @@ export function DocumentUploadModal({
                   type="file"
                   hidden
                   multiple
+                  accept={ACCEPT_ATTRIBUTE}
                   onChange={handleFileChange}
                 />
               </Paper>
+
+              {fileError && (
+                <Alert severity="error" onClose={() => setFileError(null)} sx={{ mt: 1 }}>
+                  {fileError}
+                </Alert>
+              )}
 
               {/* Selected File */}
               {files.length > 0 && (
@@ -552,6 +577,39 @@ export function DocumentUploadModal({
                   ))}
                 </Select>
               </FormControl>
+
+                            {/* Row 3: Switches - Not affected by useAI */}
+              <Box sx={{ display: 'flex', gap: 3 }}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={isPublicForDepartment}
+                      onChange={(e) => setIsPublicForDepartment(e.target.checked)}
+                      disabled={isUploading}
+                    />
+                  }
+                  label={
+                    <Tooltip title="disponible sans restriction a tout les membres du departement ">
+                      <Typography variant="body2">Partage avec le departements </Typography>
+                    </Tooltip>
+                  }
+                />
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={isPublicForAllDepartment}
+                      onChange={(e) => setIsPublicForAllDepartment(e.target.checked)}
+                      disabled={isUploading}
+                      color="warning"
+                    />
+                  }
+                  label={
+                    <Tooltip title="Le document sera automatiquement visible dans les autre departements sans restriction ">
+                      <Typography variant="body2">Public visible par d'autres départements</Typography>
+                    </Tooltip>
+                  }
+                />
+              </Box>
 
               {/* Form Fields - Grayed out when useAI is true */}
               <Box sx={{ opacity: effectiveUseAI || isMultiUpload ? 0.5 : 1, pointerEvents: isUploading || effectiveUseAI || isMultiUpload ? 'none' : 'auto' }}>
@@ -614,39 +672,14 @@ export function DocumentUploadModal({
                     }}
                   />
 
-                  {/* Row 3: Switches */}
-                  <Box sx={{ display: 'flex', gap: 3 }}>
-                    <FormControlLabel
-                      control={
-                        <Switch
-                          checked={isSharedToDepartement}
-                          onChange={(e) => setIsSharedToDepartement(e.target.checked)}
-                          disabled={isFieldDisabled}
-                        />
-                      }
-                      label={
-                        <Tooltip title="disponible sans restriction a tout les membres du departement ">
-                          <Typography variant="body2">Partage avec le departements </Typography>
-                        </Tooltip>
-                      }
-                    />
-                    <FormControlLabel
-                      control={
-                        <Switch
-                          checked={isSharedToOtherDepartement}
-                          onChange={(e) => setIsSharedToOtherDepartement(e.target.checked)}
-                          disabled={isFieldDisabled}
-                          color="warning"
-                        />
-                      }
-                      label={
-                        <Tooltip title="Le document sera automatiquement visible dans les autre departements sans restriction ">
-                          <Typography variant="body2">Public visible par d'autres départements</Typography>
-                        </Tooltip>
-                      }
-                    />
-                  </Box>
+                  </Stack>
+              </Box>
 
+
+
+              {/* Form Fields - Grayed out when useAI is true */}
+              <Box sx={{ opacity: effectiveUseAI || isMultiUpload ? 0.5 : 1, pointerEvents: isUploading || effectiveUseAI || isMultiUpload ? 'none' : 'auto' }}>
+                <Stack spacing={2.5}>
                   {/* Description */}
                   <TextField
                     label={`Description ${effectiveUseAI ? '(auto)' : '(optionnel)'}`}
@@ -793,9 +826,16 @@ export function DocumentUploadModal({
                     type="file"
                     hidden
                     multiple
+                    accept={ACCEPT_ATTRIBUTE}
                     onChange={handleFileChange}
                   />
                 </Paper>
+
+                {fileError && (
+                  <Alert severity="error" onClose={() => setFileError(null)} sx={{ mt: 1 }}>
+                    {fileError}
+                  </Alert>
+                )}
 
                 {/* Selected File */}
                 {files.length > 0 && (

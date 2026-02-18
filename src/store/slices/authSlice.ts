@@ -1,20 +1,12 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { config } from '@/lib/config';
+import type { AuthUser } from '@/features/auth/types';
 
-// User type adapté à la réponse API
-export interface User {
-  id: number;
-  login: string;
-  nom: string;
-  email: string;
-  telephone?: string;
-  role: string;
-  companyName: string;
-  companyId: string;
-}
+// Re-export pour compatibilité avec les imports existants
+export type User = AuthUser;
 
 interface AuthState {
-  user: User | null;
+  user: AuthUser | null;
   token: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;

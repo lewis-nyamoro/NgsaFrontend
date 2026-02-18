@@ -18,10 +18,16 @@ import Footer from '@/components/layout/Footer';
 import { NavigationLoader } from '@/components/common/layout/NavigationLoader';
 import { PageLoading } from '@/components/animations/LoadingOverlay';
 import { NavigationProgress } from '@/components/common/navigation';
+import { useActiveBatchesWatcher } from '@/features/uploads/hooks/useActiveBatchesWatcher';
 
 // ============================================
 // COMPONENT
 // ============================================
+
+function ActiveBatchesWatcher() {
+  useActiveBatchesWatcher();
+  return null;
+}
 
 export default function ProtectedLayout({
   children,
@@ -99,6 +105,9 @@ export default function ProtectedLayout({
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+      {/* Surveillance globale des batches actifs */}
+      <ActiveBatchesWatcher />
+
       {/* Navigation Progress Indicator */}
       <NavigationProgress />
       

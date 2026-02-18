@@ -54,7 +54,7 @@ export const authService = {
   /**
    * Login user
    */
-  async login(credentials: LoginRequest): Promise<LoginResponse> {
+  async login(credentials: LoginRequest): Promise<{ token: string; user: AuthUser }> {
     const response = await api.post<LoginResponse>(
       API_ENDPOINTS.auth.login,
       credentials
@@ -62,11 +62,7 @@ export const authService = {
 
     const data = response.data;
 
-    // Store token and user (API ne retourne pas de refreshToken)
-    storage.set(STORAGE_KEYS.AUTH_TOKEN, data.token);
-    
-    // Mapper et stocker l'utilisateur
-    const mappedUser: AuthUser = {
+    const user: AuthUser = {
       id: data.user.idUser,
       login: data.user.login,
       nom: data.user.nom,
@@ -75,16 +71,20 @@ export const authService = {
       role: data.user.roleName,
       companyName: data.user.companyName,
       companyId: data.user.companyId,
+      departmentId: data.user.departmentId,
+      departmentName: data.user.departmentName,
     };
-    storage.setJSON(STORAGE_KEYS.USER, mappedUser);
 
-    return data;
+    storage.set(STORAGE_KEYS.AUTH_TOKEN, data.token);
+    storage.setJSON(STORAGE_KEYS.USER, user);
+
+    return { token: data.token, user };
   },
 
   /**
    * Register new user
    */
-  async register(data: RegisterRequest): Promise<LoginResponse> {
+  async register(data: RegisterRequest): Promise<{ token: string; user: AuthUser }> {
     const response = await api.post<LoginResponse>(
       API_ENDPOINTS.auth.register,
       data
@@ -92,11 +92,7 @@ export const authService = {
 
     const result = response.data;
 
-    // Auto-login after registration
-    storage.set(STORAGE_KEYS.AUTH_TOKEN, result.token);
-    
-    // Mapper et stocker l'utilisateur
-    const mappedUser: AuthUser = {
+    const user: AuthUser = {
       id: result.user.idUser,
       login: result.user.login,
       nom: result.user.nom,
@@ -105,10 +101,14 @@ export const authService = {
       role: result.user.roleName,
       companyName: result.user.companyName,
       companyId: result.user.companyId,
+      departmentId: result.user.departmentId,
+      departmentName: result.user.departmentName,
     };
-    storage.setJSON(STORAGE_KEYS.USER, mappedUser);
 
-    return result;
+    storage.set(STORAGE_KEYS.AUTH_TOKEN, result.token);
+    storage.setJSON(STORAGE_KEYS.USER, user);
+
+    return { token: result.token, user };
   },
 
   /**

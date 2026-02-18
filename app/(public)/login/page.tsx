@@ -34,26 +34,10 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // Call real login API
-      const response = await authService.login({ login: login, password });
-      
-      // Update Redux store with credentials
-      dispatch(setCredentials({
-        user: {
-          id: response.user.idUser,
-          login: response.user.login,
-          nom: response.user.nom,
-          email: response.user.email,
-          telephone: response.user.telephone,
-          role: response.user.roleName,
-          companyName: response.user.companyName,
-          companyId: response.user.companyId,
-        },
-        token: response.token,
-        refreshToken: null,
-      }));
-      
-      // Redirect to dashboard after successful login
+      const { token, user } = await authService.login({ login, password });
+
+      dispatch(setCredentials({ user, token, refreshToken: null }));
+
       router.push('/ged/documents');
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Email ou mot de passe incorrect';

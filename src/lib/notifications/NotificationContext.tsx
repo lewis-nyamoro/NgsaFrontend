@@ -401,6 +401,22 @@ export function NotificationProvider({
       },
     );
 
+        // Écouter document-upload pour recharger uniquement la liste principale
+    const unsubDocumentUpdated = sseClient.on<DocumentShareData>(
+      "document-updated",
+      async () => {
+        try {
+          queryClient.invalidateQueries({ queryKey: QUERY_KEYS.documentsList });
+          await queryClient.refetchQueries({
+            queryKey: QUERY_KEYS.documentsList,
+            type: "active",
+          });
+        } catch {
+          // Ne pas bloquer si le refetch échoue
+        }
+      },
+    );
+
     const unsubError = sseClient.on<{ error: string; fatal?: boolean }>(
       "error",
       (event) => {
@@ -415,6 +431,7 @@ export function NotificationProvider({
       unsubConnected();
       unsubDocumentUpload();
       unsubDocumentShared();
+      unsubDocumentUpdated();
       unsubError();
     };
   }, [dispatch, queryClient]);

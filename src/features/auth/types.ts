@@ -28,6 +28,8 @@ export interface ApiUser {
   roleName: string;
   companyName: string;
   companyId: string;
+  departmentId: string;
+  departmentName: string;
 }
 
 export interface LoginResponse {
@@ -102,6 +104,8 @@ export interface AuthUser {
   role: string;
   companyName: string;
   companyId: string;
+  departmentId: string;
+  departmentName: string;
 }
 
 export interface AuthState {

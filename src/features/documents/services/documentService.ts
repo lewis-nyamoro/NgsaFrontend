@@ -132,10 +132,10 @@ export const documentService = {
     }
     
     // Optional: isMomentFort
-    formData.append('isMomentFort', String(data.isMomentFort ?? false));
+    //formData.append('isMomentFort', String(data.isMomentFort ?? false));
     
     // Optional: isRoutine
-    formData.append('isRoutine', String(data.isRoutine ?? true));
+    //formData.append('isRoutine', String(data.isRoutine ?? true));
     
     // Optional: deadLine (ISO string format)
     if (data.deadLine) {
@@ -154,6 +154,8 @@ export const documentService = {
     
     // Optional: useAI
     formData.append('useAI', String(data.useAI ?? false));
+    formData.append('isPublicForDepartment', String(data.isPublicForDepartment ?? false));
+    formData.append('isPublicForAllDepartment', String(data.isPublicForAllDepartment ?? false));
 
     const response = await api.post<UploadDocumentResponse>(
       API_ENDPOINTS.documents.upload,
@@ -372,7 +374,8 @@ export const documentService = {
   async markAsRead(id: string): Promise<boolean> {
     await api.patch<boolean>(API_ENDPOINTS.documents.markAsRead(id));
     return true;
-  }
+  },
+
 };
 
 export default documentService;

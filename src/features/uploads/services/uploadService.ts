@@ -68,6 +68,9 @@ export const uploadService = {
     if (data.planId) formData.append('planId', data.planId);
     if (data.departmentId) formData.append('departmentId', data.departmentId);
 
+    formData.append('isPublicForDepartment', String(data.isPublicForDepartment ?? false));
+    formData.append('isPublicForAllDepartment', String(data.isPublicForAllDepartment ?? false));
+
     const response = await api.post<UploadMultiResponse>(API_ENDPOINTS.documents.uploadMulti, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
