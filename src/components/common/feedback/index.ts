@@ -2,6 +2,7 @@
 export { AppSnackbar, type SnackbarState } from './AppSnackbar';
 export { StatusChip, type StatusVariant } from './StatusChip';
 export { EmptyState } from './EmptyState';
+export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export {
   Loader,
   PageLoader,

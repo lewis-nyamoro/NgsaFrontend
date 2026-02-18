@@ -75,13 +75,13 @@ export const FILE_UPLOAD = {
 // STATUS COLORS (Design System)
 // ============================================
 export const STATUS_COLORS = {
-  success: '#099F69',
-  warning: '#F68D2A',
-  error: '#D02241',
-  info: '#3385F0',
-  neutral: '#6B7280',
-  purple: '#A641FA',
-  cyan: '#0DA6D6',
+  success: '#10B981',
+  warning: '#B45309',
+  error: '#EF4444',
+  info: '#8B3A2F',
+  neutral: '#6C7A86',
+  purple: '#B45309',
+  cyan: '#6C7A86',
 } as const;
 
 // ============================================
@@ -161,6 +161,9 @@ export const QUERY_KEYS = {
   
   // Notifications
   notifications: ['notifications'],
+
+  // departments 
+  departments: ['departments'],
 } as const;
 
 // ============================================
@@ -175,6 +178,11 @@ export const ROUTES = {
   
   // Protected
   dashboard: '/dashboard',
+
+  // Administration
+  user: '/administration/user',
+  role: '/administration/role',
+  department: '/administration/department',
   
   // GED
   documents: '/ged/documents',

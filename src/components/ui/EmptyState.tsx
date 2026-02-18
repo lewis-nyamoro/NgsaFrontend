@@ -66,7 +66,7 @@ export function EmptyState({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            bgcolor: alpha('#3385F0', 0.08),
+            bgcolor: alpha('#8B3A2F', 0.08),
             color: 'text.secondary',
             mb: 2,
             '& svg': {

@@ -50,22 +50,22 @@ export interface ConfirmDialogProps {
 const variantConfig: Record<ConfirmDialogVariant, { icon: ReactNode; color: string; buttonColor: 'error' | 'warning' | 'info' | 'success' }> = {
   danger: {
     icon: <Delete />,
-    color: '#D02241',
+    color: '#EF4444',
     buttonColor: 'error',
   },
   warning: {
     icon: <Warning />,
-    color: '#F68D2A',
+    color: '#B45309',
     buttonColor: 'warning',
   },
   info: {
     icon: <Info />,
-    color: '#3385F0',
+    color: '#8B3A2F',
     buttonColor: 'info',
   },
   success: {
     icon: <CheckCircle />,
-    color: '#099F69',
+    color: '#10B981',
     buttonColor: 'success',
   },
 };

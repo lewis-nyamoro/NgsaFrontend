@@ -22,23 +22,23 @@ export interface ConfirmModalProps {
 const variantConfig: Record<ConfirmVariant, { icon: ReactNode; color: string; bgColor: string }> = {
   danger: {
     icon: <Delete />,
-    color: '#D02241',
-    bgColor: '#F9E2E6',
+    color: '#EF4444',
+    bgColor: '#FEF2F2',
   },
   warning: {
     icon: <Warning />,
-    color: '#F68D2A',
-    bgColor: '#FEEFE1',
+    color: '#B45309',
+    bgColor: '#FFF8EB',
   },
   success: {
     icon: <CheckCircle />,
-    color: '#099F69',
-    bgColor: '#E6F5F0',
+    color: '#10B981',
+    bgColor: '#ECFDF5',
   },
   info: {
     icon: <Info />,
-    color: '#3385F0',
-    bgColor: '#EAF3FD',
+    color: '#8B3A2F',
+    bgColor: '#FBF0EE',
   },
 };
 

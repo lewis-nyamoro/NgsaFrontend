@@ -15,23 +15,21 @@ import {
   Avatar,
   Menu,
   MenuItem,
-  Badge,
   Divider,
   ListItemIcon,
   ListItemText,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
-  Notifications,
   Settings,
   Logout,
-  AccountCircle,
 } from '@mui/icons-material';
 import { useRouter } from 'next/navigation';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { logout } from '@/store/slices/authSlice';
 import { ROUTES } from '@/core/constants';
 import DisplayModeToggle from '@/components/common/DisplayModeToggle';
+import ThemeSelector from '@/components/common/ThemeSelector';
 import { authService } from '@/features/auth';
 import { NotificationBadge } from '@/lib/notifications';
 import { NavigationButtons } from '@/components/common/navigation/NavigationButtons';
@@ -53,8 +51,6 @@ export default function Header({ onMenuClick }: HeaderProps) {
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
   const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(null);
-  const [anchorElNotif, setAnchorElNotif] = useState<null | HTMLElement>(null);
-  
 
   const handleOpenUserMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorElUser(event.currentTarget);
@@ -62,14 +58,6 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
   const handleCloseUserMenu = () => {
     setAnchorElUser(null);
-  };
-
-  const handleOpenNotifMenu = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorElNotif(event.currentTarget);
-  };
-
-  const handleCloseNotifMenu = () => {
-    setAnchorElNotif(null);
   };
 
   const handleLogout = async () => {
@@ -122,7 +110,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
           <DisplayModeToggle />
 
           {/* Notifications SSE */}
-          <NotificationBadge onClick={handleOpenNotifMenu} />
+          <NotificationBadge />
 
           {/* User Menu */}
           <IconButton
@@ -163,6 +151,8 @@ export default function Header({ onMenuClick }: HeaderProps) {
               </Typography>
             </Box>
             <Divider />
+            <ThemeSelector />
+            <Divider />
             <MenuItem onClick={handleCloseUserMenu}>
               <ListItemIcon>
                 <Settings fontSize="small" />
@@ -177,39 +167,6 @@ export default function Header({ onMenuClick }: HeaderProps) {
             </MenuItem>
           </Menu>
 
-          {/* Notifications Menu */}
-          <Menu
-            sx={{ mt: '45px' }}
-            id="menu-notifications"
-            anchorEl={anchorElNotif}
-            anchorOrigin={{
-              vertical: 'top',
-              horizontal: 'right',
-            }}
-            keepMounted
-            transformOrigin={{
-              vertical: 'top',
-              horizontal: 'right',
-            }}
-            open={Boolean(anchorElNotif)}
-            onClose={handleCloseNotifMenu}
-          >
-            <Box sx={{ px: 2, py: 1, minWidth: 300 }}>
-              <Typography variant="subtitle1" fontWeight="bold">
-                Notifications
-              </Typography>
-            </Box>
-            <Divider />
-            <MenuItem onClick={handleCloseNotifMenu}>
-              <Typography variant="body2">Nouvelle tâche assignée</Typography>
-            </MenuItem>
-            <MenuItem onClick={handleCloseNotifMenu}>
-              <Typography variant="body2">Document partagé avec vous</Typography>
-            </MenuItem>
-            <MenuItem onClick={handleCloseNotifMenu}>
-              <Typography variant="body2">Réunion dans 30 minutes</Typography>
-            </MenuItem>
-          </Menu>
         </Box>
       </Toolbar>
     </AppBar>

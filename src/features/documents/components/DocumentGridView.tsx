@@ -320,7 +320,7 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
                               width: 8,
                               height: 8,
                               borderRadius: '50%',
-                              bgcolor: '#099F69',
+                              bgcolor: '#10B981',
                               zIndex: 1,
                             }}
                           />
@@ -330,7 +330,7 @@ export const DocumentGridView: React.FC<DocumentGridViewProps> = ({
                             width: 56,
                             height: 56,
                             borderRadius: 2,
-                            bgcolor: alpha('#2196F3', 0.1),
+                            bgcolor: alpha('#8B3A2F', 0.1),
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',

@@ -3,7 +3,7 @@
  * Service pour la gestion du partage de documents (utilisateurs, équipes, départements)
  */
 
-import { TeamShareResponse, TeamsResponse, Document, User, SharePermission } from '@/features/documents/types';
+import { TeamShareResponse, TeamsResponse, Document, User, SharePermission, SharedDocumentsFilterParams } from '@/features/documents/types';
 import { ShareConfig } from '@/types/share';
 import { API_ENDPOINTS } from '@/core/api/endpoints';
 import { api } from '@/core/api/client';
@@ -282,14 +282,30 @@ export interface ReceivedByTeamResponse {
  */
 export async function getDocumentsReceivedByTeams(
   config: ShareConfig,
-  params?: { page?: number; size?: number }
+  params?: SharedDocumentsFilterParams
 ): Promise<ReceivedByTeamResponse> {
-  const response = await api.get<ReceivedByTeamResponse>(API_ENDPOINTS.documents.sharedByTeam, {
-    params: {
-      companyId: config.companyId,
-      page: params?.page,
-      size: params?.size,
-    },
+  const searchParams = new URLSearchParams();
+  searchParams.append('companyId', config.companyId);
+  if (params?.page !== undefined) searchParams.append('page', String(params.page));
+  if (params?.size !== undefined) searchParams.append('size', String(params.size));
+  if (params?.fileName) searchParams.append('fileName', params.fileName);
+  if (params?.categories && params.categories.length > 0) {
+    params.categories.forEach(cat => searchParams.append('categories', cat));
+  }
+  if (params?.extensions && params.extensions.length > 0) {
+    params.extensions.forEach(ext => searchParams.append('extensions', ext));
+  }
+  if (params?.year) searchParams.append('year', String(params.year));
+  if (params?.tags && params.tags.length > 0) {
+    params.tags.forEach(tag => searchParams.append('tags', tag));
+  }
+  if (params?.dateFrom) searchParams.append('dateFrom', params.dateFrom);
+  if (params?.dateTo) searchParams.append('dateTo', params.dateTo);
+  if (params?.planId) searchParams.append('planId', params.planId);
+
+  const query = searchParams.toString();
+  const url = `${API_ENDPOINTS.documents.sharedByTeam}?${query}`;
+  const response = await api.get<ReceivedByTeamResponse>(url, {
     headers: {
       Authorization: `Bearer ${config.token}`,
     },

@@ -17,6 +17,8 @@ import {
   CircularProgress,
   Divider,
   Chip,
+  alpha,
+  useTheme,
 } from '@mui/material';
 import {
   Close as CloseIcon,
@@ -57,6 +59,8 @@ const PAGE_SIZE = 15;
 export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanelProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const notifications = useAppSelector(selectNotifications) as Notification[];
   const pagination = useAppSelector(selectNotificationsPagination) as {
     total: number;
@@ -225,20 +229,20 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'warning':
-        return <WarningIcon sx={{ color: '#f59e0b', fontSize: 20 }} />;
+        return <WarningIcon sx={{ color: theme.palette.warning.main, fontSize: 20 }} />;
       case 'error':
-        return <ErrorIcon sx={{ color: '#ef4444', fontSize: 20 }} />;
+        return <ErrorIcon sx={{ color: theme.palette.error.main, fontSize: 20 }} />;
       case 'success':
-        return <SuccessIcon sx={{ color: '#10b981', fontSize: 20 }} />;
+        return <SuccessIcon sx={{ color: theme.palette.success.main, fontSize: 20 }} />;
       default:
-        return <InfoIcon sx={{ color: '#3b82f6', fontSize: 20 }} />;
+        return <InfoIcon sx={{ color: theme.palette.primary.main, fontSize: 20 }} />;
     }
   };
 
   // Icône selon la catégorie
   const getCategoryIcon = (category: string) => {
     if (category === 'document_share') {
-      return <DocumentIcon sx={{ color: '#8b5cf6', fontSize: 20 }} />;
+      return <DocumentIcon sx={{ color: theme.palette.primary.main, fontSize: 20 }} />;
     }
     return null;
   };
@@ -279,9 +283,13 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
             maxHeight: { xs: '100vh', sm: 580, md: 620 },
             borderRadius: { xs: 0, sm: '20px' },
             overflow: 'hidden',
-            background: 'rgba(255, 255, 255, 0.95)',
+            background: isDark
+              ? alpha(theme.palette.background.paper, 0.97)
+              : 'rgba(255, 255, 255, 0.95)',
             backdropFilter: 'blur(20px)',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+            boxShadow: isDark
+              ? '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1)'
+              : '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
             mt: { xs: 0, sm: 1 },
           },
         },
@@ -295,8 +303,10 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
           justifyContent: 'space-between',
           px: 2.5,
           py: 2,
-          borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
-          background: 'linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(250,250,252,1) 100%)',
+          borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'}`,
+          background: isDark
+            ? `linear-gradient(180deg, ${alpha(theme.palette.background.paper, 1)} 0%, ${alpha(theme.palette.background.default, 1)} 100%)`
+            : 'linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(250,250,252,1) 100%)',
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -304,7 +314,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
             sx={{
               fontSize: '18px',
               fontWeight: 700,
-              color: '#1a1a2e',
+              color: theme.palette.text.primary,
               letterSpacing: '-0.02em',
             }}
           >
@@ -319,7 +329,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                 minWidth: 22,
                 fontSize: '12px',
                 fontWeight: 600,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
                 color: 'white',
                 '& .MuiChip-label': { px: 1 },
               }}
@@ -332,8 +342,8 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
               size="small"
               onClick={handleMarkAllAsRead}
               sx={{
-                color: '#667eea',
-                '&:hover': { background: 'rgba(102, 126, 234, 0.1)' },
+                color: theme.palette.primary.main,
+                '&:hover': { background: alpha(theme.palette.primary.main, 0.1) },
               }}
               title="Tout marquer comme lu"
             >
@@ -345,8 +355,8 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
               size="small"
               onClick={handleClearAllRead}
               sx={{
-                color: '#ef4444',
-                '&:hover': { background: 'rgba(239, 68, 68, 0.1)' },
+                color: theme.palette.error.main,
+                '&:hover': { background: alpha(theme.palette.error.main, 0.1) },
               }}
               title="Supprimer les notifications lues"
             >
@@ -357,8 +367,8 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
             size="small"
             onClick={onClose}
             sx={{
-              color: '#94a3b8',
-              '&:hover': { background: 'rgba(0, 0, 0, 0.05)' },
+              color: theme.palette.text.disabled,
+              '&:hover': { background: alpha(theme.palette.text.primary, 0.05) },
             }}
           >
             <CloseIcon sx={{ fontSize: 20 }} />
@@ -376,14 +386,14 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
           '&::-webkit-scrollbar': { width: 6 },
           '&::-webkit-scrollbar-track': { background: 'transparent' },
           '&::-webkit-scrollbar-thumb': {
-            background: 'rgba(0, 0, 0, 0.1)',
+            background: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)',
             borderRadius: 3,
           },
         }}
       >
         {!isInitialized && isLoading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-            <CircularProgress size={32} sx={{ color: '#667eea' }} />
+            <CircularProgress size={32} sx={{ color: theme.palette.primary.main }} />
           </Box>
         ) : notifications.length === 0 ? (
           <Box
@@ -393,7 +403,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
               alignItems: 'center',
               justifyContent: 'center',
               py: 6,
-              color: '#94a3b8',
+              color: theme.palette.text.disabled,
             }}
           >
             <InfoIcon sx={{ fontSize: 48, mb: 1, opacity: 0.5 }} />
@@ -412,11 +422,11 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                     py: 1.5,
                     fontSize: '12px',
                     fontWeight: 600,
-                    color: '#667eea',
+                    color: theme.palette.primary.main,
                     textTransform: 'uppercase',
                     letterSpacing: '0.5px',
-                    background: 'rgba(102, 126, 234, 0.05)',
-                    borderBottom: '1px solid rgba(102, 126, 234, 0.1)',
+                    background: alpha(theme.palette.primary.main, 0.05),
+                    borderBottom: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
                   }}
                 >
                   Non lues ({notifications.filter(n => !n.read).length})
@@ -440,11 +450,11 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                         py: 1.5,
                         fontSize: '12px',
                         fontWeight: 600,
-                        color: '#94a3b8',
+                        color: theme.palette.text.disabled,
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px',
-                        background: 'rgba(148, 163, 184, 0.05)',
-                        borderBottom: '1px solid rgba(148, 163, 184, 0.1)',
+                        background: alpha(theme.palette.text.disabled, 0.05),
+                        borderBottom: `1px solid ${alpha(theme.palette.text.disabled, 0.1)}`,
                       }}
                     >
                       Lues ({notifications.filter(n => n.read).length})
@@ -461,13 +471,13 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                     cursor: 'pointer',
                     background: notification.read 
                       ? 'transparent' 
-                      : 'linear-gradient(90deg, rgba(102, 126, 234, 0.05) 0%, transparent 100%)',
+                      : `linear-gradient(90deg, ${alpha(theme.palette.primary.main, 0.05)} 0%, transparent 100%)`,
                     transition: 'all 0.2s ease',
                     opacity: notification.read ? 0.7 : 1,
                     '&:hover': {
                       background: notification.read
-                        ? 'rgba(0, 0, 0, 0.02)'
-                        : 'rgba(102, 126, 234, 0.08)',
+                        ? alpha(theme.palette.text.primary, 0.02)
+                        : alpha(theme.palette.primary.main, 0.08),
                       opacity: 1,
                     },
                   }}
@@ -479,14 +489,14 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                       height: { xs: 36, sm: 40 },
                       borderRadius: '12px',
                       background: notification.category === 'document_share'
-                        ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                        ? `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`
                         : notification.type === 'warning'
-                        ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
+                        ? `linear-gradient(135deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.dark} 100%)`
                         : notification.type === 'error'
-                        ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                        ? `linear-gradient(135deg, ${theme.palette.error.main} 0%, ${theme.palette.error.dark} 100%)`
                         : notification.type === 'success'
-                        ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                        : 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                        ? `linear-gradient(135deg, ${theme.palette.success.main} 0%, ${theme.palette.success.dark} 100%)`
+                        : `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -509,7 +519,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                         sx={{
                           fontSize: { xs: '13px', sm: '14px' },
                           fontWeight: notification.read ? 500 : 600,
-                          color: notification.read ? '#64748b' : '#1a1a2e',
+                          color: notification.read ? theme.palette.text.secondary : theme.palette.text.primary,
                           lineHeight: 1.3,
                           flex: 1,
                         }}
@@ -523,7 +533,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                               width: 8,
                               height: 8,
                               borderRadius: '50%',
-                              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                              background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
                             }}
                           />
                         )}
@@ -534,9 +544,9 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                             opacity: 0,
                             transition: 'opacity 0.2s',
                             p: 0.5,
-                            color: '#94a3b8',
+                            color: theme.palette.text.disabled,
                             '.MuiBox-root:hover &': { opacity: 1 },
-                            '&:hover': { color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)' },
+                            '&:hover': { color: theme.palette.error.main, background: alpha(theme.palette.error.main, 0.1) },
                           }}
                           title="Supprimer"
                         >
@@ -548,7 +558,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                     <Typography
                       sx={{
                         fontSize: { xs: '12px', sm: '13px' },
-                        color: notification.read ? '#94a3b8' : '#64748b',
+                        color: notification.read ? theme.palette.text.disabled : theme.palette.text.secondary,
                         mt: 0.5,
                         lineHeight: 1.4,
                         display: '-webkit-box',
@@ -564,7 +574,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                       <Typography
                         sx={{
                           fontSize: '12px',
-                          color: '#94a3b8',
+                          color: theme.palette.text.disabled,
                         }}
                       >
                         {formatRelativeDate(notification.sentDate)}
@@ -576,13 +586,13 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                               width: 3,
                               height: 3,
                               borderRadius: '50%',
-                              background: '#cbd5e1',
+                              background: theme.palette.divider,
                             }}
                           />
                           <Typography
                             sx={{
                               fontSize: '12px',
-                              color: '#94a3b8',
+                              color: theme.palette.text.disabled,
                             }}
                           >
                             {notification.departmentName}
@@ -593,7 +603,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                   </Box>
                 </Box>
                 {index < notifications.length - 1 && (
-                  <Divider sx={{ mx: 2.5, borderColor: 'rgba(0, 0, 0, 0.04)' }} />
+                  <Divider sx={{ mx: 2.5, borderColor: alpha(theme.palette.divider, 0.5) }} />
                 )}
               </React.Fragment>
             );
@@ -602,7 +612,7 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
             {/* Loading indicator pour infinite scroll */}
             {isLoadingMore && (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-                <CircularProgress size={24} sx={{ color: '#667eea' }} />
+                <CircularProgress size={24} sx={{ color: theme.palette.primary.main }} />
               </Box>
             )}
 
@@ -615,11 +625,11 @@ export function NotificationPanel({ anchorEl, open, onClose }: NotificationPanel
                   px: 2,
                 }}
               >
-                <Divider sx={{ mb: 2, borderColor: 'rgba(0, 0, 0, 0.06)' }} />
+                <Divider sx={{ mb: 2, borderColor: alpha(theme.palette.divider, 0.5) }} />
                 <Typography
                   sx={{
                     fontSize: '12px',
-                    color: '#94a3b8',
+                    color: theme.palette.text.disabled,
                     fontStyle: 'italic',
                   }}
                 >

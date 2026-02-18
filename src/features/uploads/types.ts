@@ -72,4 +72,13 @@ export interface UploadDocumentResponse {
   createdAt: string;
 }
 
+export interface BatchHistoryResponse {
+  batches: UploadBatchTracking[];
+  total: number;
+  totalPages: number;
+  page: number;
+  size: number;
+  count: number;
+}
+
 

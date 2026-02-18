@@ -16,6 +16,7 @@ import {
   Avatar,
   alpha,
   Tooltip,
+  useTheme,
 } from '@mui/material';
 import {
   Dashboard,
@@ -39,7 +40,11 @@ import {
   ChevronRight,
   ExpandLess,
   ExpandMore,
+  Ballot,
+  VerifiedUser,
   Map,
+  Key,
+  Domain,
 } from '@mui/icons-material';
 import { DRAWER_WIDTH } from '@/lib/constants';
 import { useDisplayMode } from '@/hooks/useDisplayMode';
@@ -48,7 +53,7 @@ interface MenuItem {
   title: string;
   path: string;
   icon: React.ReactNode;
-  color?: string;
+  colorKey?: 'primary' | 'secondary' | 'neutral';
   children?: MenuItem[];
   section?: string;
   /** If true, this item is shown in Essential mode */
@@ -61,88 +66,100 @@ const menuItems: MenuItem[] = [
     title: 'Dashboard',
     path: '/dashboard',
     icon: <Dashboard />,
-    color: '#3385F0',
-    essential: true, // Core feature
+    colorKey: 'primary',
+    essential: true,
+  },
+  {
+    title: 'Administration',
+    path: '/administration',
+    icon: <Ballot />,
+    colorKey: 'secondary',
+    essential: true,
+    children: [
+      { title: 'Gestion des Utilisateurs ', path: '/administration/user', icon: <VerifiedUser />, colorKey: 'secondary', essential: true },
+      { title: 'Gestion des Roles', path: '/administration/role', icon: <Key />, colorKey: 'secondary' },
+      { title: 'Gestion des Departements', path: '/administration/department', icon: <Domain />, colorKey: 'secondary' },
+    ],
   },
   {
     title: 'GED',
     path: '/ged',
     icon: <Folder />,
-    color: '#F68D2A',
-    essential: true, // Core feature
+    colorKey: 'primary',
+    essential: true,
     children: [
-      { title: 'Documents', path: '/ged/documents', icon: <Description />, color: '#F68D2A', essential: true },
-      { title: 'Courriers', path: '/ged/courriers', icon: <Mail />, color: '#F68D2A' },
+      { title: 'Documents', path: '/ged/documents', icon: <Description />, colorKey: 'primary', essential: true },
+      { title: 'Courriers', path: '/ged/courriers', icon: <Mail />, colorKey: 'primary' },
     ],
   },
   {
     title: 'Feuilles de Route',
     path: '/roadmaps',
     icon: <Map />,
-    color: '#A641FA',
+    colorKey: 'primary',
   },
   {
     title: 'Tâches',
     path: '/tasks',
     icon: <CheckCircle />,
-    color: '#099F69',
-    essential: true, // Core feature
+    colorKey: 'primary',
+    essential: true,
   },
   {
     title: 'Finances',
     path: '/finances',
     icon: <AccountBalance />,
-    color: '#0DA6D6',
-    essential: true, // Core feature
+    colorKey: 'secondary',
+    essential: true,
     children: [
-      { title: 'Vue Générale', path: '/finances', icon: <TrendingUp />, color: '#0DA6D6', essential: true },
-      { title: 'Caisses', path: '/finances/caisses', icon: <AccountBalance />, color: '#0DA6D6' },
-      { title: 'Mouvements', path: '/finances/mouvements', icon: <SwapHoriz />, color: '#0DA6D6' },
+      { title: 'Vue Générale', path: '/finances', icon: <TrendingUp />, colorKey: 'secondary', essential: true },
+      { title: 'Caisses', path: '/finances/caisses', icon: <AccountBalance />, colorKey: 'secondary' },
+      { title: 'Mouvements', path: '/finances/mouvements', icon: <SwapHoriz />, colorKey: 'secondary' },
     ],
   },
   {
     title: 'Ressources Humaines',
     path: '/hr',
     icon: <People />,
-    color: '#D02241',
+    colorKey: 'primary',
     children: [
-      { title: 'Employés', path: '/hr/employees', icon: <People />, color: '#D02241' },
-      { title: 'Recrutement', path: '/hr/recruitment', icon: <PersonAdd />, color: '#D02241' },
-      { title: 'Points & Primes', path: '/hr/points', icon: <EmojiEvents />, color: '#D02241' },
+      { title: 'Employés', path: '/hr/employees', icon: <People />, colorKey: 'primary' },
+      { title: 'Recrutement', path: '/hr/recruitment', icon: <PersonAdd />, colorKey: 'primary' },
+      { title: 'Points & Primes', path: '/hr/points', icon: <EmojiEvents />, colorKey: 'primary' },
     ],
   },
   {
     title: 'Marketing',
     path: '/marketing',
     icon: <Campaign />,
-    color: '#F68D2A',
+    colorKey: 'secondary',
     section: 'Outils',
   },
   {
     title: 'Mots de Passe',
     path: '/passwords',
     icon: <Lock />,
-    color: '#77878F',
+    colorKey: 'neutral',
   },
   {
     title: 'Utilitaires',
     path: '/utilities',
     icon: <Build />,
-    color: '#77878F',
+    colorKey: 'neutral',
   },
   {
     title: 'My Business',
     path: '/my-business',
     icon: <Business />,
-    color: '#3385F0',
+    colorKey: 'primary',
     section: 'Configuration',
   },
   {
     title: 'Paramètres',
     path: '/settings',
     icon: <Settings />,
-    color: '#77878F',
-    essential: true, // Always needed
+    colorKey: 'neutral',
+    essential: true,
   },
 ];
 
@@ -154,8 +171,19 @@ interface SidebarProps {
 export default function Sidebar({ open, onToggle }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const theme = useTheme();
   const { isEssential } = useDisplayMode();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+
+  // Resolve colorKey to actual theme color
+  const resolveColor = (colorKey?: 'primary' | 'secondary' | 'neutral'): string => {
+    switch (colorKey) {
+      case 'primary': return theme.palette.primary.main;
+      case 'secondary': return theme.palette.secondary.main;
+      case 'neutral': return theme.palette.text.secondary;
+      default: return theme.palette.primary.main;
+    }
+  };
 
   // Filter menu items based on display mode
   const filteredMenuItems = isEssential
@@ -199,7 +227,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
     const isParentActive = pathname?.startsWith(item.path + '/') || pathname === item.path;
     const isExpanded = expandedItems.includes(item.path);
     const hasChildren = item.children && item.children.length > 0;
-    const color = item.color || '#3385F0';
+    const color = resolveColor(item.colorKey);
 
     return (
       <Box key={item.path}>
@@ -355,7 +383,7 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
                 bgcolor: 'primary.main',
                 fontSize: '1rem',
                 fontWeight: 700,
-                background: 'linear-gradient(135deg, #3385F0 0%, #A641FA 100%)',
+                background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
               }}
             >
               N
@@ -374,8 +402,8 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
           onClick={onToggle}
           size="small"
           sx={{
-            bgcolor: 'grey.100',
-            '&:hover': { bgcolor: 'grey.200' },
+            bgcolor: alpha(theme.palette.text.primary, 0.06),
+            '&:hover': { bgcolor: alpha(theme.palette.text.primary, 0.12) },
           }}
         >
           {open ? <ChevronLeft fontSize="small" /> : <ChevronRight fontSize="small" />}
@@ -393,15 +421,15 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
               px: 1.5,
               py: 0.75,
               borderRadius: 1.5,
-              bgcolor: alpha('#099F69', 0.1),
+              bgcolor: alpha(theme.palette.success.main, 0.1),
               border: '1px solid',
-              borderColor: alpha('#099F69', 0.2),
+              borderColor: alpha(theme.palette.success.main, 0.2),
             }}
           >
             <Typography
               variant="caption"
               sx={{
-                color: '#099F69',
+                color: theme.palette.success.main,
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
@@ -424,14 +452,14 @@ export default function Sidebar({ open, onToggle }: SidebarProps) {
             p: 2,
             borderTop: '1px solid',
             borderColor: 'divider',
-            bgcolor: alpha('#3385F0', 0.04),
+            bgcolor: alpha(theme.palette.primary.main, 0.04),
           }}
         >
           <Box
             sx={{
               p: 2,
               borderRadius: 2,
-              background: 'linear-gradient(135deg, #3385F0 0%, #A641FA 100%)',
+              background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
               color: 'white',
               textAlign: 'center',
             }}

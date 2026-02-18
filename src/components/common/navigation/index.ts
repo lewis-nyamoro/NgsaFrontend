@@ -4,4 +4,5 @@
 
 export { NavigationButtons } from './NavigationButtons';
 export { PageNavigation } from './PageNavigation';
+export { NavigationProgress } from './NavigationProgress';
 export type { BreadcrumbItem } from './PageNavigation';

@@ -8,7 +8,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { SnackbarProvider } from 'notistack';
 import { store } from '../store/index';
 import { hydrateFromStorage } from '../store/slices/authSlice';
-import auroraTheme from '../theme/auroraTheme';
+import { AppThemeProvider, useAppTheme } from '../theme/ThemeContext';
 import { NotificationProvider } from '@/lib/notifications';
 import { Toaster } from 'react-hot-toast';
 
@@ -42,6 +42,29 @@ interface ProvidersProps {
   children: ReactNode;
 }
 
+function ThemedApp({ children }: { children: ReactNode }) {
+  const { theme } = useAppTheme();
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <SnackbarProvider 
+        maxSnack={3}
+        anchorOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+        autoHideDuration={5000}
+      >
+        <NotificationProvider showToasts={true}>
+          <Toaster position="top-right" />
+          {children}
+        </NotificationProvider>
+      </SnackbarProvider>
+    </ThemeProvider>
+  );
+}
+
 export function Providers({ children }: ProvidersProps) {
   const queryClient = getQueryClient();
   
@@ -53,22 +76,9 @@ export function Providers({ children }: ProvidersProps) {
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider theme={auroraTheme}>
-          <CssBaseline />
-          <SnackbarProvider 
-            maxSnack={3}
-            anchorOrigin={{
-              vertical: 'top',
-              horizontal: 'right',
-            }}
-            autoHideDuration={5000}
-          >
-            <NotificationProvider showToasts={true}>
-              <Toaster position="top-right" />
-              {children}
-            </NotificationProvider>
-          </SnackbarProvider>
-        </ThemeProvider>
+        <AppThemeProvider>
+          <ThemedApp>{children}</ThemedApp>
+        </AppThemeProvider>
       </QueryClientProvider>
     </Provider>
   );

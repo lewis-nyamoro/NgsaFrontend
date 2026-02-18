@@ -84,12 +84,12 @@ export function ViewModal({
                 {field.icon && (
                   <Avatar
                     sx={{
-                      bgcolor: field.iconBgColor || '#EAF3FD',
+                      bgcolor: field.iconBgColor || '#FBF0EE',
                       width: 40,
                       height: 40,
                     }}
                   >
-                    <Box sx={{ color: field.iconColor || '#3385F0', display: 'flex' }}>
+                    <Box sx={{ color: field.iconColor || '#8B3A2F', display: 'flex' }}>
                       {field.icon}
                     </Box>
                   </Avatar>

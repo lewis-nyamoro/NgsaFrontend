@@ -67,6 +67,12 @@ import {
   SmartToy,
 } from "@mui/icons-material";
 
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import dayjs, { Dayjs } from "dayjs";
+import "dayjs/locale/fr";
+
 import { DocumentViewer } from "@/components/common/viewers/DocumentViewer";
 
 // Import des composants modulaires
@@ -165,6 +171,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/core/constants";
 import { getDocumentsReceivedByTeams } from "@/services/documentShareService";
+import { useDepartments } from "@/features/administration/hooks/useDepartments";
 
 // ============================================
 
@@ -180,8 +187,14 @@ const categoryOptions = [
   "FINANCE",
   "JURIDIQUE",
   "TECHNIQUE",
+  "DOCUMENT_EXTERNE",
   "AUTRE",
 ];
+
+// Catégories sélectionnées par défaut : toutes sauf "DOCUMENT_EXTERNE"
+const defaultFilterCategories = categoryOptions.filter(
+  (cat) => cat !== "DOCUMENT_EXTERNE",
+);
 
 const sourceTypeOptions = ["upload", "mail", "scan", "import", "api"];
 
@@ -252,24 +265,25 @@ const yearOptions = Array.from({ length: 10 }, (_, i) => currentYear - i);
 
 // Colors for categories
 const categoryColors: Record<string, string> = {
-  RAPPORT: "#3385F0",
-  FACTURE: "#099F69",
-  CONTRAT: "#F68D2A",
-  COURRIER: "#A641FA",
-  RH: "#0DA6D6",
-  FINANCE: "#E91E63",
-  JURIDIQUE: "#9C27B0",
-  TECHNIQUE: "#FF5722",
-  AUTRE: "#77878F",
+  RAPPORT: "#8B3A2F",
+  FACTURE: "#B45309",
+  CONTRAT: "#8B3A2F",
+  COURRIER: "#6C7A86",
+  RH: "#8B3A2F",
+  FINANCE: "#B45309",
+  JURIDIQUE: "#6C7A86",
+  TECHNIQUE: "#8B3A2F",
+  DOCUMENT_EXTERNE: "#6C7A86",
+  AUTRE: "#6C7A86",
 };
 
 // Colors for file types
 const fileTypeColors: Record<string, string> = {
-  pdf: "#E91E63",
-  image: "#099F69",
-  video: "#F68D2A",
-  document: "#3385F0",
-  other: "#77878F",
+  pdf: "#8B3A2F",
+  image: "#B45309",
+  video: "#B45309",
+  document: "#8B3A2F",
+  other: "#6C7A86",
 };
 
 // ============================================
@@ -282,13 +296,16 @@ export default function DocumentsPage() {
 
   const dispatch = useAppDispatch();
 
+  // Architecture Hybride: Départements depuis Redux via React Query
+  const { departmentOptions } = useDepartments({ autoFetch: true });
+
   // Vérifier si un batch IA est en cours (UPLOADING ou AI_PROCESSING)
   const hasActiveBatch = useAppSelector((state) => {
     const batches = state.uploadBatches?.batchesById ?? {};
     return Object.values(batches).some(
       (b) =>
         (b as UploadBatchTracking).status === "UPLOADING" ||
-        (b as UploadBatchTracking).status === "AI_PROCESSING",
+        (b as UploadBatchTracking).status === "AI_PROCESSING"
     );
   });
 
@@ -312,6 +329,8 @@ export default function DocumentsPage() {
   const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState(0); // 0: Tous, 1: Récents, 2: Favoris, 3: Partagés, 4: Reçus par équipe
 
+
+  const [canShowInfoBatchCompletionStatus, setCanShowInfoBatchCompletionStatus] = useState(false);
   // Gérer le paramètre tab dans l'URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -334,36 +353,123 @@ export default function DocumentsPage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Filter state - Advanced filters for GED
-  const [filterCategories, setFilterCategories] = useState<string[]>([]);
+  // Filter state - Applied filters (déclenchent la requête API)
+  const [filterCategories, setFilterCategories] = useState<string[]>(defaultFilterCategories);
   const [filterYear, setFilterYear] = useState<number | "">("");
+  const [filterDateFrom, setFilterDateFrom] = useState<Dayjs | null>(null);
+  const [filterDateTo, setFilterDateTo] = useState<Dayjs | null>(null);
+  const [filterPlan, setFilterPlan] = useState("");
   const [filterTags, setFilterTags] = useState<string[]>([]);
-  const [filterAuthor, setFilterAuthor] = useState("");
+  const [filterDepartment, setFilterDepartment] = useState("");
   const [filterCompany, setFilterCompany] = useState("");
   const [filterRoadmaps, setFilterRoadmaps] = useState<string[]>([]);
-  const [filterExtensions, setFilterExtensions] = useState<string[]>([]);
+  const [isFiltering, setIsFiltering] = useState(false);
+
+  // Draft filter state - Édités dans le modal, appliqués au clic "Appliquer"
+  const [draftCategories, setDraftCategories] = useState<string[]>(defaultFilterCategories);
+  const [draftYear, setDraftYear] = useState<number | "">("");
+  const [draftDateFrom, setDraftDateFrom] = useState<Dayjs | null>(null);
+  const [draftDateTo, setDraftDateTo] = useState<Dayjs | null>(null);
+  const [draftPlan, setDraftPlan] = useState("");
+  const [draftTags, setDraftTags] = useState<string[]>([]);
+  const [draftDepartment, setDraftDepartment] = useState("");
+  const [draftCompany, setDraftCompany] = useState("");
+  const [draftRoadmaps, setDraftRoadmaps] = useState<string[]>([]);
+  const [draftSortBy, setDraftSortBy] = useState<typeof sortBy>("createdAt");
+  const [draftSortDirection, setDraftSortDirection] = useState<"ASC" | "DESC">("DESC");
+
+  // Synchroniser les drafts depuis les vrais filtres à l'ouverture du modal
+  const syncDraftsFromFilters = useCallback(() => {
+    setDraftCategories(filterCategories);
+    setDraftYear(filterYear);
+    setDraftDateFrom(filterDateFrom);
+    setDraftDateTo(filterDateTo);
+    setDraftPlan(filterPlan);
+    setDraftTags(filterTags);
+    setDraftDepartment(filterDepartment);
+    setDraftCompany(filterCompany);
+    setDraftRoadmaps(filterRoadmaps);
+    setDraftSortBy(sortBy);
+    setDraftSortDirection(sortDirection);
+  }, [filterCategories, filterYear, filterDateFrom, filterDateTo, filterPlan, filterTags, filterDepartment, filterCompany, filterRoadmaps, sortBy, sortDirection]);
+
+  // Appliquer les drafts vers les vrais filtres
+  const applyFilters = useCallback(() => {
+    setIsFiltering(true);
+    setFilterCategories(draftCategories);
+    setFilterYear(draftYear);
+    setFilterDateFrom(draftDateFrom);
+    setFilterDateTo(draftDateTo);
+    setFilterPlan(draftPlan);
+    setFilterTags(draftTags);
+    setFilterDepartment(draftDepartment);
+    setFilterCompany(draftCompany);
+    setFilterRoadmaps(draftRoadmaps);
+    setSortBy(draftSortBy);
+    setSortDirection(draftSortDirection);
+    setPage(0);
+    setFilterModalOpen(false);
+  }, [draftCategories, draftYear, draftDateFrom, draftDateTo, draftPlan, draftTags, draftDepartment, draftCompany, draftRoadmaps, draftSortBy, draftSortDirection]);
+
+  // Réinitialiser les drafts aux valeurs par défaut
+  const resetDrafts = useCallback(() => {
+    setDraftCategories(defaultFilterCategories);
+    setDraftYear("");
+    setDraftDateFrom(null);
+    setDraftDateTo(null);
+    setDraftPlan("");
+    setDraftTags([]);
+    setDraftDepartment("");
+    setDraftCompany("");
+    setDraftRoadmaps([]);
+    setDraftSortBy("createdAt");
+    setDraftSortDirection("DESC");
+  }, []);
+  // Vérifie si les catégories diffèrent de la sélection par défaut
+  const isCategoriesModified = useMemo(() => {
+    if (filterCategories.length !== defaultFilterCategories.length) return true;
+    const sorted = [...filterCategories].sort();
+    const defaultSorted = [...defaultFilterCategories].sort();
+    return sorted.some((v, i) => v !== defaultSorted[i]);
+  }, [filterCategories]);
+
   // Count active filters
   const activeFiltersCount = useMemo(() => {
     let count = 0;
-    if (filterCategories.length > 0) count++;
+    if (isCategoriesModified) count++;
     if (filterYear) count++;
+    if (filterDateFrom) count++;
+    if (filterDateTo) count++;
+    if (filterPlan) count++;
     if (filterTags.length > 0) count++;
-    if (filterAuthor) count++;
+    if (filterDepartment) count++;
     if (filterCompany) count++;
     if (filterRoadmaps.length > 0) count++;
-    if (filterExtensions.length > 0) count++;
     if (debouncedSearch) count++;
     return count;
   }, [
-    filterCategories,
+    isCategoriesModified,
     filterYear,
+    filterDateFrom,
+    filterDateTo,
+    filterPlan,
     filterTags,
-    filterAuthor,
+    filterDepartment,
     filterCompany,
     filterRoadmaps,
-    filterExtensions,
     debouncedSearch,
   ]);
+
+  // Filtres partagés entre tous les onglets (sans pagination/tri spécifiques à "Tous")
+  const sharedFilterParams = useMemo(() => ({
+    fileName: debouncedSearch || undefined,
+    categories: filterCategories.length > 0 ? filterCategories : undefined,
+    departmentId: filterDepartment || undefined,
+    year: filterYear || undefined,
+    tags: filterTags.length > 0 ? filterTags : undefined,
+    dateFrom: filterDateFrom ? filterDateFrom.format("YYYY-MM-DD") : undefined,
+    dateTo: filterDateTo ? filterDateTo.format("YYYY-MM-DD") : undefined,
+  }), [debouncedSearch, filterCategories, filterDepartment, filterYear, filterTags, filterDateFrom, filterDateTo]);
 
   // API Hook avec pagination et filtres (onglet "Tous")
   const {
@@ -392,12 +498,14 @@ export default function DocumentsPage() {
     // Filters matching backend API
     fileName: debouncedSearch || undefined,
     categories: filterCategories.length > 0 ? filterCategories : undefined,
-    extensions: filterExtensions.length > 0 ? filterExtensions : undefined,
+    departmentId: filterDepartment || undefined,
     year: filterYear || undefined,
-    authorId: filterAuthor || undefined,
     companyId: filterCompany || undefined,
     roadmapIds: filterRoadmaps.length > 0 ? filterRoadmaps : undefined,
     tags: filterTags.length > 0 ? filterTags : undefined,
+    dateFrom: filterDateFrom ? filterDateFrom.format("YYYY-MM-DD") : undefined,
+    dateTo: filterDateTo ? filterDateTo.format("YYYY-MM-DD") : undefined,
+    planId: filterPlan || undefined,
   });
 
   useNotifications();
@@ -414,6 +522,7 @@ export default function DocumentsPage() {
   } = useSharedDocumentsPaginated({
     page,
     size: rowsPerPage,
+    ...sharedFilterParams,
   });
 
   // Les refetch SSE (upload/partage) sont gérés au niveau global (NotificationContext)
@@ -460,8 +569,9 @@ export default function DocumentsPage() {
       companyId,
       teamSharedBootstrapPage,
       teamSharedBootstrapSize,
+      sharedFilterParams,
     ],
-    [companyId],
+    [companyId, sharedFilterParams],
   );
 
   const {
@@ -473,7 +583,7 @@ export default function DocumentsPage() {
     queryFn: () =>
       getDocumentsReceivedByTeams(
         { companyId, token },
-        { page: teamSharedBootstrapPage, size: teamSharedBootstrapSize },
+        { page: teamSharedBootstrapPage, size: teamSharedBootstrapSize, ...sharedFilterParams },
       ),
     enabled: Boolean(companyId && token),
     staleTime: 60 * 1000,
@@ -523,6 +633,16 @@ export default function DocumentsPage() {
     );
   }, [dispatch, teamSharedBootstrapData]);
 
+  // Désactiver le loader de filtrage quand la requête de l'onglet actif est terminée
+  const currentTabLoading = activeTab === 3 ? isLoadingSharedPaginated
+    : activeTab === 4 ? teamSharedBootstrapLoading
+    : isLoading;
+  useEffect(() => {
+    if (!currentTabLoading && isFiltering) {
+      setIsFiltering(false);
+    }
+  }, [currentTabLoading, isFiltering]);
+
   // Menu state
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [menuDoc, setMenuDoc] = useState<Document | null>(null);
@@ -551,6 +671,8 @@ export default function DocumentsPage() {
   // Badge states
   const unreadCountUserDocument = useAppSelector(selectUnreadUserSharedCount);
   const unreadCountTeamDocument = useAppSelector(selectUnreadTeamSharedCount);
+
+  //
 
   // ============================================
 
@@ -1502,265 +1624,173 @@ export default function DocumentsPage() {
                 label: "suivi analyse IA",
                 icon: hasActiveBatch ? (
                   <svg
-                    width="26"
-                    height="26"
+                    width="28"
+                    height="28"
                     viewBox="0 0 100 100"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
                   >
-                    {/* Tête du robot */}
-                    <rect
-                      x="25"
-                      y="20"
-                      width="50"
-                      height="40"
-                      rx="10"
-                      fill="#7c3aed"
+                    {/* Lueur pulsante autour (fixe, ne tourne pas) */}
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="45"
+                      fill="none"
+                      stroke="#F59E0B"
+                      strokeWidth="1.5"
+                      opacity="0.3"
                     >
                       <animate
-                        attributeName="y"
-                        values="20;17;20"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                    </rect>
-                    {/* Antenne */}
-                    <line
-                      x1="50"
-                      y1="20"
-                      x2="50"
-                      y2="10"
-                      stroke="#7c3aed"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    >
-                      <animate
-                        attributeName="y1"
-                        values="20;17;20"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="y2"
-                        values="10;7;10"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                    </line>
-                    <circle cx="50" cy="8" r="4" fill="#f59e0b">
-                      <animate
-                        attributeName="cy"
-                        values="8;5;8"
-                        dur="1.8s"
+                        attributeName="r"
+                        values="42;48;42"
+                        dur="2s"
                         repeatCount="indefinite"
                       />
                       <animate
                         attributeName="opacity"
-                        values="1;0.4;1"
-                        dur="0.8s"
+                        values="0.4;0.1;0.4"
+                        dur="2s"
                         repeatCount="indefinite"
                       />
                     </circle>
-                    {/* Œil gauche */}
-                    <circle cx="38" cy="38" r="5" fill="white">
-                      <animate
-                        attributeName="cy"
-                        values="38;35;38"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                    </circle>
-                    <circle cx="38" cy="38" r="2.5" fill="#1e1b4b">
-                      <animate
-                        attributeName="cy"
-                        values="38;35;38"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="cx"
-                        values="38;40;36;38"
-                        dur="2.5s"
-                        repeatCount="indefinite"
-                      />
-                    </circle>
-                    {/* Œil droit */}
-                    <circle cx="62" cy="38" r="5" fill="white">
-                      <animate
-                        attributeName="cy"
-                        values="38;35;38"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                    </circle>
-                    <circle cx="62" cy="38" r="2.5" fill="#1e1b4b">
-                      <animate
-                        attributeName="cy"
-                        values="38;35;38"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="cx"
-                        values="62;64;60;62"
-                        dur="2.5s"
-                        repeatCount="indefinite"
-                      />
-                    </circle>
-                    {/* Bouche — barre de scan */}
-                    <rect
-                      x="35"
-                      y="48"
-                      width="30"
-                      height="4"
-                      rx="2"
-                      fill="#a78bfa"
-                      opacity="0.8"
-                    >
-                      <animate
-                        attributeName="y"
-                        values="48;45;48"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="width"
-                        values="30;20;30"
-                        dur="1.2s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="x"
-                        values="35;40;35"
-                        dur="1.2s"
-                        repeatCount="indefinite"
-                      />
-                    </rect>
-                    {/* Corps */}
-                    <rect
-                      x="30"
-                      y="62"
-                      width="40"
-                      height="22"
-                      rx="6"
-                      fill="#7c3aed"
-                      opacity="0.85"
-                    >
-                      <animate
-                        attributeName="y"
-                        values="62;59;62"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                    </rect>
-                    {/* Bras gauche — en mouvement */}
-                    <rect
-                      x="12"
-                      y="64"
-                      width="16"
-                      height="6"
-                      rx="3"
-                      fill="#7c3aed"
-                      opacity="0.7"
-                    >
-                      <animate
-                        attributeName="y"
-                        values="64;61;64"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
+
+                    {/* Groupe du sablier qui tourne */}
+                    <g>
                       <animateTransform
                         attributeName="transform"
                         type="rotate"
-                        values="-5 20 67;5 20 67;-5 20 67"
-                        dur="1s"
+                        values="0 50 50;0 50 50;0 50 50;180 50 50;180 50 50;180 50 50;360 50 50"
+                        dur="6s"
                         repeatCount="indefinite"
                       />
-                    </rect>
-                    {/* Bras droit — en mouvement */}
-                    <rect
-                      x="72"
-                      y="64"
-                      width="16"
-                      height="6"
-                      rx="3"
-                      fill="#7c3aed"
-                      opacity="0.7"
-                    >
-                      <animate
-                        attributeName="y"
-                        values="64;61;64"
-                        dur="1.8s"
-                        repeatCount="indefinite"
+
+                      {/* Cadre supérieur du sablier */}
+                      <path
+                        d="M30 15 L70 15 L70 20 L65 20 L65 30 L50 45 L35 30 L35 20 L30 20 Z"
+                        fill="#8B3A2F"
+                        stroke="#8B3A2F"
+                        strokeWidth="2"
+                      >
+                        <animate
+                          attributeName="opacity"
+                          values="1;0.85;1"
+                          dur="2s"
+                          repeatCount="indefinite"
+                        />
+                      </path>
+
+                      {/* Cadre inférieur du sablier */}
+                      <path
+                        d="M30 85 L70 85 L70 80 L65 80 L65 70 L50 55 L35 70 L35 80 L30 80 Z"
+                        fill="#8B3A2F"
+                        stroke="#8B3A2F"
+                        strokeWidth="2"
+                      >
+                        <animate
+                          attributeName="opacity"
+                          values="1;0.85;1"
+                          dur="2s"
+                          repeatCount="indefinite"
+                        />
+                      </path>
+
+                      {/* Sable supérieur qui diminue */}
+                      <path
+                        d="M35 20 L65 20 L65 30 L50 45 L35 30 Z"
+                        fill="#F59E0B"
+                        opacity="0.9"
+                      >
+                        <animate
+                          attributeName="d"
+                          values="M35 20 L65 20 L65 30 L50 45 L35 30 Z;
+                                  M35 25 L65 25 L62 28 L50 40 L38 28 Z;
+                                  M40 30 L60 30 L58 32 L50 38 L42 32 Z;
+                                  M45 35 L55 35 L53 36 L50 38 L47 36 Z;
+                                  M48 38 L52 38 L51 39 L50 40 L49 39 Z"
+                          dur="3s"
+                          repeatCount="indefinite"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0.9;0.7;0.5;0.3;0.1"
+                          dur="3s"
+                          repeatCount="indefinite"
+                        />
+                      </path>
+
+                      {/* Flux de sable qui tombe */}
+                      <rect
+                        x="48.5"
+                        y="45"
+                        width="3"
+                        height="10"
+                        fill="#F59E0B"
+                        opacity="0.8"
+                      >
+                        <animate
+                          attributeName="height"
+                          values="0;10;8;10;0"
+                          dur="1.5s"
+                          repeatCount="indefinite"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0;0.8;0.6;0.8;0"
+                          dur="1.5s"
+                          repeatCount="indefinite"
+                        />
+                      </rect>
+
+                      {/* Particules de sable qui tombent */}
+                      <circle cx="50" cy="50" r="1.5" fill="#F59E0B">
+                        <animate
+                          attributeName="cy"
+                          values="45;55;45"
+                          dur="1s"
+                          repeatCount="indefinite"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0;1;0"
+                          dur="1s"
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+
+                      {/* Sable inférieur qui s'accumule */}
+                      <path
+                        d="M48 70 L52 70 L51 71 L50 72 L49 71 Z"
+                        fill="#F59E0B"
+                        opacity="0.9"
+                      >
+                        <animate
+                          attributeName="d"
+                          values="M48 70 L52 70 L51 71 L50 72 L49 71 Z;
+                                  M45 68 L55 68 L53 70 L50 72 L47 70 Z;
+                                  M42 66 L58 66 L56 68 L50 72 L44 68 Z;
+                                  M38 64 L62 64 L60 66 L50 72 L40 66 Z;
+                                  M35 62 L65 62 L63 65 L50 75 L37 65 Z"
+                          dur="3s"
+                          repeatCount="indefinite"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0.1;0.3;0.5;0.7;0.9"
+                          dur="3s"
+                          repeatCount="indefinite"
+                        />
+                      </path>
+
+                      {/* Contour du sablier */}
+                      <path
+                        d="M30 15 L70 15 L70 20 L65 20 L65 30 L50 45 L35 30 L35 20 L30 20 Z M30 85 L70 85 L70 80 L65 80 L65 70 L50 55 L35 70 L35 80 L30 80 Z"
+                        fill="none"
+                        stroke="#8B3A2F"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                       />
-                      <animateTransform
-                        attributeName="transform"
-                        type="rotate"
-                        values="5 80 67;-5 80 67;5 80 67"
-                        dur="1s"
-                        repeatCount="indefinite"
-                      />
-                    </rect>
-                    {/* Écran sur le corps — données qui défilent */}
-                    <rect
-                      x="37"
-                      y="66"
-                      width="26"
-                      height="14"
-                      rx="2"
-                      fill="#1e1b4b"
-                      opacity="0.6"
-                    >
-                      <animate
-                        attributeName="y"
-                        values="66;63;66"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                    </rect>
-                    <rect
-                      x="40"
-                      y="69"
-                      width="12"
-                      height="2"
-                      rx="1"
-                      fill="#34d399"
-                    >
-                      <animate
-                        attributeName="y"
-                        values="69;66;69"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="width"
-                        values="12;18;8;12"
-                        dur="0.9s"
-                        repeatCount="indefinite"
-                      />
-                    </rect>
-                    <rect
-                      x="40"
-                      y="73"
-                      width="18"
-                      height="2"
-                      rx="1"
-                      fill="#34d399"
-                      opacity="0.6"
-                    >
-                      <animate
-                        attributeName="y"
-                        values="73;70;73"
-                        dur="1.8s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="width"
-                        values="18;10;16;18"
-                        dur="0.7s"
-                        repeatCount="indefinite"
-                      />
-                    </rect>
+                    </g>
                   </svg>
                 ) : (
                   <CloudUpload />
@@ -1842,14 +1872,38 @@ export default function DocumentsPage() {
           >
             {/* Documents List */}
 
-            <Paper sx={{ overflow: activeTab === 4 ? "visible" : "hidden" }}>
+            <Paper sx={{ overflow: activeTab === 4 ? "visible" : "hidden", position: "relative" }}>
+              {/* Loader de filtrage */}
+              {isFiltering && (
+                <Box
+                  sx={{
+                    position: "absolute",
+                    inset: 0,
+                    zIndex: 10,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    bgcolor: "rgba(255,255,255,0.7)",
+                    backdropFilter: "blur(2px)",
+                    borderRadius: "inherit",
+                  }}
+                >
+                  <Box sx={{ textAlign: "center" }}>
+                    <CircularProgress size={36} />
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                      Application des filtres…
+                    </Typography>
+                  </Box>
+                </Box>
+              )}
+
               {/* Toolbar - Composant réutilisable */}
 
               <DocumentsToolbar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 activeFiltersCount={activeFiltersCount}
-                onOpenFilters={() => setFilterModalOpen(true)}
+                onOpenFilters={() => { syncDraftsFromFilters(); setFilterModalOpen(true); }}
                 contentViewType={contentViewType}
                 onContentViewTypeChange={setContentViewType}
                 viewMode={viewMode}
@@ -1915,9 +1969,8 @@ export default function DocumentsPage() {
                 /* Vue Documents */
 
                 <>
-                  {/* Tabs - Hidden in Essential mode */}
+                  {/* Tabs */}
 
-                  {!isEssential && (
                     <Box
                       sx={{
                         px: 2,
@@ -2032,7 +2085,6 @@ export default function DocumentsPage() {
                         </Tooltip>
                       </Tabs>
                     </Box>
-                  )}
 
                   {/* Vue des partages d'équipes */}
 
@@ -2042,6 +2094,7 @@ export default function DocumentsPage() {
                         companyId={companyId}
                         token={token}
                         onDocumentClick={handleDocumentTeamTableClick}
+                        filters={sharedFilterParams}
                       />
                     </Box>
                   )}
@@ -2177,6 +2230,7 @@ export default function DocumentsPage() {
           onSubmit={handleUpload}
           onQuickShareSubmit={handleQuickShare}
           categories={categoryOptions}
+          departments={departmentOptions.map(dept => ({ id: dept.value, name: dept.label }))}
           availableUsers={users?.map(formatUserForDisplay)}
           sourceTypes={sourceTypeOptions}
           plans={planOptions}
@@ -2208,8 +2262,6 @@ export default function DocumentsPage() {
 
             // Rafraîchir les listes ("Tous" + "Partagés")
             await refetch();
-
-            await refetchShared();
           }}
           onDeletePermission={async (permissionId) => {
             try {
@@ -2400,6 +2452,7 @@ export default function DocumentsPage() {
 
         {/* Filter Modal - Advanced GED Filters */}
 
+        <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="fr">
         <Dialog
           open={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
@@ -2444,9 +2497,9 @@ export default function DocumentsPage() {
 
                 <Select
                   multiple
-                  value={filterCategories}
+                  value={draftCategories}
                   onChange={(e) =>
-                    setFilterCategories(
+                    setDraftCategories(
                       typeof e.target.value === "string"
                         ? e.target.value.split(",")
                         : e.target.value,
@@ -2472,7 +2525,7 @@ export default function DocumentsPage() {
                   {categoryOptions.map((cat) => (
                     <MenuItem key={cat} value={cat}>
                       <Checkbox
-                        checked={filterCategories.indexOf(cat) > -1}
+                        checked={draftCategories.indexOf(cat) > -1}
                         size="small"
                       />
 
@@ -2482,18 +2535,71 @@ export default function DocumentsPage() {
                 </Select>
               </FormControl>
 
-              {/* Année de contenu */}
+              {/* Période (date de début / date de fin) */}
+              <Box>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mb: 1, display: "block" }}
+                >
+                  Période de création
+                </Typography>
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 2,
+                  }}
+                >
+                  <DatePicker
+                    label="Du"
+                    value={draftDateFrom}
+                    onChange={(val) => setDraftDateFrom(val)}
+                    maxDate={draftDateTo || undefined}
+                    slotProps={{
+                      textField: { size: "small", fullWidth: true },
+                      field: { clearable: true },
+                    }}
+                  />
+                  <DatePicker
+                    label="Au"
+                    value={draftDateTo}
+                    onChange={(val) => setDraftDateTo(val)}
+                    minDate={draftDateFrom || undefined}
+                    slotProps={{
+                      textField: { size: "small", fullWidth: true },
+                      field: { clearable: true },
+                    }}
+                  />
+                </Box>
+              </Box>
 
+              {/* Plan associé */}
+              <FormControl fullWidth size="small">
+                <InputLabel>Plan</InputLabel>
+                <Select
+                  value={draftPlan}
+                  onChange={(e) => setDraftPlan(e.target.value as string)}
+                  label="Plan"
+                >
+                  <MenuItem value="">Tous les plans</MenuItem>
+                  {planOptions.map((plan) => (
+                    <MenuItem key={plan.id} value={plan.id}>
+                      {plan.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              {/* Année de contenu */}
               <FormControl fullWidth size="small">
                 <InputLabel>Année de publication</InputLabel>
-
                 <Select
-                  value={filterYear}
-                  onChange={(e) => setFilterYear(e.target.value as number | "")}
+                  value={draftYear}
+                  onChange={(e) => setDraftYear(e.target.value as number | "")}
                   label="Année de publication"
                 >
                   <MenuItem value="">Toutes les années</MenuItem>
-
                   {yearOptions.map((year) => (
                     <MenuItem key={year} value={year}>
                       {year}
@@ -2508,8 +2614,8 @@ export default function DocumentsPage() {
                 multiple
                 freeSolo
                 options={mockTags}
-                value={filterTags}
-                onChange={(_, newValue) => setFilterTags(newValue)}
+                value={draftTags}
+                onChange={(_, newValue) => setDraftTags(newValue)}
                 renderTags={(value, getTagProps) =>
                   value.map((option, index) => (
                     <Chip
@@ -2531,22 +2637,23 @@ export default function DocumentsPage() {
                 )}
               />
 
-              {/* Auteur */}
+              {/* Département - Depuis Redux via React Query */}
 
-              <Autocomplete
-                options={mockAuthors}
-                getOptionLabel={(option) => option.name}
-                value={mockAuthors.find((a) => a.id === filterAuthor) || null}
-                onChange={(_, newValue) => setFilterAuthor(newValue?.id || "")}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Auteur (publié par)"
-                    placeholder="Rechercher un auteur..."
-                    size="small"
-                  />
-                )}
-              />
+              <FormControl fullWidth size="small">
+                <InputLabel>Département</InputLabel>
+                <Select
+                  value={draftDepartment}
+                  onChange={(e) => setDraftDepartment(e.target.value as string)}
+                  label="Département"
+                >
+                  <MenuItem value="">Tous les départements</MenuItem>
+                  {departmentOptions.map((dept) => (
+                    <MenuItem key={dept.value} value={dept.value}>
+                      {dept.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
 
               {/* Entreprise concernée */}
 
@@ -2554,9 +2661,9 @@ export default function DocumentsPage() {
                 options={mockCompanies}
                 getOptionLabel={(option) => option.name}
                 value={
-                  mockCompanies.find((c) => c.id === filterCompany) || null
+                  mockCompanies.find((c) => c.id === draftCompany) || null
                 }
-                onChange={(_, newValue) => setFilterCompany(newValue?.id || "")}
+                onChange={(_, newValue) => setDraftCompany(newValue?.id || "")}
                 renderInput={(params) => (
                   <TextField
                     {...params}
@@ -2574,10 +2681,10 @@ export default function DocumentsPage() {
                 options={mockRoadmaps}
                 getOptionLabel={(option) => option.name}
                 value={mockRoadmaps.filter((r) =>
-                  filterRoadmaps.includes(r.id),
+                  draftRoadmaps.includes(r.id),
                 )}
                 onChange={(_, newValue) =>
-                  setFilterRoadmaps(newValue.map((v) => v.id))
+                  setDraftRoadmaps(newValue.map((v) => v.id))
                 }
                 renderTags={(value, getTagProps) =>
                   value.map((option, index) => (
@@ -2599,53 +2706,6 @@ export default function DocumentsPage() {
                   />
                 )}
               />
-
-              {/* Extensions de fichier - Choix multiple */}
-
-              <FormControl fullWidth size="small">
-                <InputLabel>Extensions de fichier</InputLabel>
-
-                <Select
-                  multiple
-                  value={filterExtensions}
-                  onChange={(e) =>
-                    setFilterExtensions(
-                      typeof e.target.value === "string"
-                        ? e.target.value.split(",")
-                        : e.target.value,
-                    )
-                  }
-                  input={<OutlinedInput label="Extensions de fichier" />}
-                  renderValue={(selected) => (
-                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                      {selected.map((value) => {
-                        const ext = extensionOptions.find(
-                          (e) => e.value === value,
-                        );
-
-                        return (
-                          <Chip
-                            key={value}
-                            label={ext?.label || value}
-                            size="small"
-                          />
-                        );
-                      })}
-                    </Box>
-                  )}
-                >
-                  {extensionOptions.map((ext) => (
-                    <MenuItem key={ext.value} value={ext.value}>
-                      <Checkbox
-                        checked={filterExtensions.indexOf(ext.value) > -1}
-                        size="small"
-                      />
-
-                      <ListItemText primary={ext.label} />
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
 
               {/* Séparateur pour le tri */}
 
@@ -2677,9 +2737,9 @@ export default function DocumentsPage() {
 
                     <Select
                       label="Trier par"
-                      value={sortBy}
+                      value={draftSortBy}
                       onChange={(e) =>
-                        setSortBy(e.target.value as typeof sortBy)
+                        setDraftSortBy(e.target.value as typeof sortBy)
                       }
                     >
                       <MenuItem value="createdAt">Date de création</MenuItem>
@@ -2699,9 +2759,9 @@ export default function DocumentsPage() {
 
                     <Select
                       label="Ordre"
-                      value={sortDirection}
+                      value={draftSortDirection}
                       onChange={(e) =>
-                        setSortDirection(e.target.value as "ASC" | "DESC")
+                        setDraftSortDirection(e.target.value as "ASC" | "DESC")
                       }
                     >
                       <MenuItem value="DESC">Décroissant</MenuItem>
@@ -2721,27 +2781,7 @@ export default function DocumentsPage() {
             >
               <Button
                 color="inherit"
-                onClick={() => {
-                  setFilterCategories([]);
-
-                  setFilterYear("");
-
-                  setFilterTags([]);
-
-                  setFilterAuthor("");
-
-                  setFilterCompany("");
-
-                  setFilterRoadmaps([]);
-
-                  setFilterExtensions([]);
-
-                  setSortBy("createdAt");
-
-                  setSortDirection("DESC");
-
-                  setPage(0);
-                }}
+                onClick={resetDrafts}
               >
                 Réinitialiser tout
               </Button>
@@ -2760,11 +2800,7 @@ export default function DocumentsPage() {
               >
                 <Button
                   variant="contained"
-                  onClick={() => {
-                    setPage(0);
-
-                    setFilterModalOpen(false);
-                  }}
+                  onClick={applyFilters}
                 >
                   Appliquer les filtres
                 </Button>
@@ -2772,18 +2808,200 @@ export default function DocumentsPage() {
             </Box>
           </DialogActions>
         </Dialog>
+        </LocalizationProvider>
 
-        {/* Snackbar */}
+        {/* Snackbar avec animation de succès améliorée */}
 
         <Snackbar
           open={snackbar.open}
-          autoHideDuration={4000}
+          autoHideDuration={snackbar.message.includes("IA") || snackbar.message.includes("analyse") ? 6000 : 4000}
           onClose={() => setSnackbar({ ...snackbar, open: false })}
           anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         >
           <Alert
             severity={snackbar.severity}
             onClose={() => setSnackbar({ ...snackbar, open: false })}
+            icon={
+              snackbar.severity === "success" && 
+              (snackbar.message.includes("IA") || snackbar.message.includes("analyse")) ? (
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 100 100"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    {/* Cercle de fond avec animation de scale */}
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="45"
+                      fill="#10B981"
+                      opacity="0.2"
+                    >
+                      <animate
+                        attributeName="r"
+                        values="40;48;40"
+                        dur="2s"
+                        repeatCount="3"
+                      />
+                      <animate
+                        attributeName="opacity"
+                        values="0.3;0.1;0.3"
+                        dur="2s"
+                        repeatCount="3"
+                      />
+                    </circle>
+
+                    {/* Cercle principal */}
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="35"
+                      fill="#10B981"
+                      stroke="#10B981"
+                      strokeWidth="3"
+                    >
+                      <animate
+                        attributeName="r"
+                        values="0;35"
+                        dur="0.5s"
+                        fill="freeze"
+                      />
+                    </circle>
+
+                    {/* Checkmark animé */}
+                    <path
+                      d="M 30 50 L 45 65 L 70 35"
+                      stroke="white"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                      strokeDasharray="60"
+                      strokeDashoffset="60"
+                    >
+                      <animate
+                        attributeName="stroke-dashoffset"
+                        values="60;0"
+                        dur="0.6s"
+                        begin="0.3s"
+                        fill="freeze"
+                      />
+                    </path>
+
+                    {/* Particules de succès */}
+                    <circle cx="25" cy="30" r="3" fill="#10B981" opacity="0">
+                      <animate
+                        attributeName="opacity"
+                        values="0;1;0"
+                        dur="1s"
+                        begin="0.8s"
+                      />
+                      <animate
+                        attributeName="cy"
+                        values="30;20;15"
+                        dur="1s"
+                        begin="0.8s"
+                      />
+                    </circle>
+                    <circle cx="75" cy="30" r="3" fill="#10B981" opacity="0">
+                      <animate
+                        attributeName="opacity"
+                        values="0;1;0"
+                        dur="1s"
+                        begin="0.9s"
+                      />
+                      <animate
+                        attributeName="cy"
+                        values="30;20;15"
+                        dur="1s"
+                        begin="0.9s"
+                      />
+                    </circle>
+                    <circle cx="50" cy="20" r="3" fill="#10B981" opacity="0">
+                      <animate
+                        attributeName="opacity"
+                        values="0;1;0"
+                        dur="1s"
+                        begin="1s"
+                      />
+                      <animate
+                        attributeName="cy"
+                        values="20;10;5"
+                        dur="1s"
+                        begin="1s"
+                      />
+                    </circle>
+
+                    {/* Étoiles scintillantes */}
+                    <path
+                      d="M 20 50 L 22 52 L 20 54 L 18 52 Z"
+                      fill="#F59E0B"
+                      opacity="0"
+                    >
+                      <animate
+                        attributeName="opacity"
+                        values="0;1;0;1;0"
+                        dur="1.5s"
+                        begin="1s"
+                      />
+                      <animateTransform
+                        attributeName="transform"
+                        type="rotate"
+                        values="0 20 52;180 20 52;360 20 52"
+                        dur="1.5s"
+                        begin="1s"
+                      />
+                    </path>
+                    <path
+                      d="M 80 50 L 82 52 L 80 54 L 78 52 Z"
+                      fill="#F59E0B"
+                      opacity="0"
+                    >
+                      <animate
+                        attributeName="opacity"
+                        values="0;1;0;1;0"
+                        dur="1.5s"
+                        begin="1.1s"
+                      />
+                      <animateTransform
+                        attributeName="transform"
+                        type="rotate"
+                        values="0 80 52;180 80 52;360 80 52"
+                        dur="1.5s"
+                        begin="1.1s"
+                      />
+                    </path>
+                  </svg>
+                </Box>
+              ) : undefined
+            }
+            sx={{
+              boxShadow: snackbar.severity === "success" && 
+                (snackbar.message.includes("IA") || snackbar.message.includes("analyse"))
+                ? "0 8px 32px rgba(16, 185, 129, 0.3)"
+                : undefined,
+              animation: snackbar.severity === "success" && 
+                (snackbar.message.includes("IA") || snackbar.message.includes("analyse"))
+                ? "pulse 2s ease-in-out 3"
+                : undefined,
+              "@keyframes pulse": {
+                "0%, 100%": {
+                  transform: "scale(1)",
+                },
+                "50%": {
+                  transform: "scale(1.02)",
+                },
+              },
+            }}
           >
             {snackbar.message}
           </Alert>

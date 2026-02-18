@@ -20,6 +20,7 @@ import {
   CardContent,
   Stack,
   Divider,
+  alpha,
 } from "@mui/material";
 import {
   Star,
@@ -163,10 +164,10 @@ export function CourrierTable({
               sx={{
                 cursor: 'pointer',
                 bgcolor: !courrier.isRead 
-                  ? 'rgba(51, 133, 240, 0.08)' 
+                  ? `${alpha(theme.palette.primary.main, 0.08)}` 
                   : 'transparent',
-                borderLeft: !courrier.isRead ? '4px solid #3385F0' : 'none',
-                '&:hover': { bgcolor: 'grey.50' },
+                borderLeft: !courrier.isRead ? `4px solid ${theme.palette.primary.main}` : 'none',
+                '&:hover': { bgcolor: alpha(theme.palette.action.hover, 0.04) },
               }}
             >
               <CardContent>
@@ -178,7 +179,7 @@ export function CourrierTable({
                           width: 8,
                           height: 8,
                           borderRadius: '50%',
-                          bgcolor: '#099F69',
+                          bgcolor: theme.palette.success.main,
                         }}
                       />
                     )}
@@ -258,8 +259,8 @@ export function CourrierTable({
   // Vue desktop/tablette - Table
   return (
     <Box>
-      <TableContainer>
-        <Table size={isTablet ? 'small' : 'medium'}>
+      <TableContainer sx={{ overflowX: 'auto' }}>
+        <Table size={isTablet ? 'small' : 'medium'} sx={{ minWidth: 650 }}>
           <TableHead>
             <TableRow>
               <TableCell padding="checkbox" sx={{ width: 50 }}></TableCell>
@@ -281,10 +282,10 @@ export function CourrierTable({
                 sx={{
                   cursor: "pointer",
                   bgcolor: !courrier.isRead 
-                    ? "rgba(51, 133, 240, 0.08)" 
-                    : (courrier.status === "basse" ? "rgba(51, 133, 240, 0.04)" : "transparent"),
-                  borderLeft: !courrier.isRead ? "4px solid #3385F0" : "none",
-                  "&:hover": { bgcolor: "grey.50" },
+                    ? alpha(theme.palette.primary.main, 0.08) 
+                    : (courrier.status === "basse" ? alpha(theme.palette.primary.main, 0.04) : "transparent"),
+                  borderLeft: !courrier.isRead ? `4px solid ${theme.palette.primary.main}` : "none",
+                  "&:hover": { bgcolor: alpha(theme.palette.action.hover, 0.04) },
                 }}
               >
               <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
@@ -296,7 +297,7 @@ export function CourrierTable({
                         width: 8,
                         height: 8,
                         borderRadius: '50%',
-                        bgcolor: '#099F69',
+                        bgcolor: theme.palette.success.main,
                         flexShrink: 0,
                       }}
                     />
@@ -330,7 +331,7 @@ export function CourrierTable({
                     noWrap
                     sx={{ 
                       maxWidth: isTablet ? 150 : 250,
-                      textShadow: !courrier.isRead ? "0 0 1px rgba(51, 133, 240, 0.3)" : "none",
+                      textShadow: !courrier.isRead ? `0 0 1px ${alpha(theme.palette.primary.main, 0.3)}` : "none",
                     }}
                   >
                     {courrier.objet ? courrier.objet : "Sans objet"}

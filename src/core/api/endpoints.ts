@@ -20,6 +20,7 @@ const BASE = {
   utilities: '/utilities',
   dashboard: '/dashboard',
   notifications: '/notifications',
+  departments: '/departments',
 } as const;
 
 // ============================================
@@ -221,6 +222,37 @@ export const API_ENDPOINTS = {
     markRead: `${BASE.notifications}/mark-read`,
     markAllRead: `${BASE.notifications}/mark-all-read`,
     settings: `${BASE.notifications}/settings`,
+  },
+
+  // Administration
+  administration: {
+    departments: {
+      list: BASE.departments,
+      byId: (id: string) => `${BASE.departments}/${id}`,
+      create: BASE.departments,
+      update: (id: string) => `${BASE.departments}/${id}`,
+      delete: (id: string) => `${BASE.departments}/${id}`,
+      default: `${BASE.departments}/default`,
+      count: `${BASE.departments}/count`,
+    },
+    roles: {
+      list: '/api/roles',
+      byId: (id: string) => `/api/roles/${id}`,
+      create: '/api/roles',
+      update: (id: string) => `/api/roles/${id}`,
+      delete: (id: string) => `/api/roles/${id}`,
+      permissions: '/api/roles/permissions',
+    },
+    users: {
+      list: '/api/admin/users',
+      byId: (id: string) => `/api/admin/users/${id}`,
+      create: '/api/admin/users',
+      update: (id: string) => `/api/admin/users/${id}`,
+      delete: (id: string) => `/api/admin/users/${id}`,
+      activate: (id: string) => `/api/admin/users/${id}/activate`,
+      deactivate: (id: string) => `/api/admin/users/${id}/deactivate`,
+      resetPassword: (id: string) => `/api/admin/users/${id}/reset-password`,
+    },
   },
 } as const;
 

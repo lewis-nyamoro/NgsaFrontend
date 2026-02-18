@@ -253,6 +253,10 @@ export interface DocumentsQueryParams {
   companyId?: string; // ID de l'entreprise concernée
   roadmapIds?: string[]; // IDs des feuilles de route (choix multiple)
   tags?: string[]; // Tags (choix multiple)
+  dateFrom?: string; // Date de début (ISO 8601, ex: "2024-01-01")
+  dateTo?: string; // Date de fin (ISO 8601, ex: "2024-12-31")
+  planId?: string; // ID du plan associé
+  departmentId?: string;
 }
 
 // Métadonnées de pagination
@@ -470,6 +474,20 @@ export interface ShareWithUsersResponse {
   documentId: string;
   message: string;
   totalShared: number;
+}
+
+// Filtres communs pour les documents partagés (user-shared et team-shared)
+export interface SharedDocumentsFilterParams {
+  page?: number;
+  size?: number;
+  categories?: string[];
+  fileName?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  planId?: string;
+  extensions?: string[];
+  year?: number;
+  tags?: string[];
 }
 
 // Shared documents response

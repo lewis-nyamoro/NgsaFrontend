@@ -6,6 +6,7 @@ import type {
   UploadBatchTracking,
   BatchDocument,
   UploadDocumentResponse,
+  BatchHistoryResponse,
 } from '../types';
 import type { Document } from '@/types/document';
 
@@ -103,8 +104,10 @@ export const uploadService = {
     throw new Error('Réponse batchDocuments invalide: tableau attendu');
   },
 
-  async getBatchHistory(): Promise<UploadBatchTracking[]> {
-    const response = await api.get<any>(API_ENDPOINTS.uploads.history());
+  async getBatchHistory(page: number = 0, size: number = 20): Promise<BatchHistoryResponse> {
+    const response = await api.get<BatchHistoryResponse>(API_ENDPOINTS.uploads.history(), {
+      params: { page, size },
+    });
     return response.data;
   },
 };

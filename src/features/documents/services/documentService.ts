@@ -18,6 +18,7 @@ import {
   ShareWithUsersRequest,
   ShareWithUsersResponse,
   SharedDocumentsResponse,
+  SharedDocumentsFilterParams,
   DocumentDeleteResponse,
   DeletePermissionResponse,
   QuickShareDocumentRequest,
@@ -76,6 +77,13 @@ export const documentService = {
     if (params?.tags && params.tags.length > 0) {
       params.tags.forEach(tag => searchParams.append('tags', tag));
     }
+
+    // Date range
+    if (params?.dateFrom) searchParams.append('dateFrom', params.dateFrom);
+    if (params?.dateTo) searchParams.append('dateTo', params.dateTo);
+
+    // Plan ID
+    if (params?.planId) searchParams.append('planId', params.planId);
 
     const response = await api.get<DocumentsResponse>(
       `${API_ENDPOINTS.documents.list}?${searchParams.toString()}`
@@ -309,11 +317,30 @@ export const documentService = {
    * Get documents shared with the current user
    * @returns SharedDocumentsResponse with list of shared documents
    */
-  async getSharedDocuments(params?: { page?: number; size?: number }): Promise<SharedDocumentsResponse> {
-    const response = await api.get<SharedDocumentsResponse>(
-      API_ENDPOINTS.documents.shared,
-      { params },
-    );
+  async getSharedDocuments(params?: SharedDocumentsFilterParams): Promise<SharedDocumentsResponse> {
+    const searchParams = new URLSearchParams();
+    if (params?.page !== undefined) searchParams.append('page', String(params.page));
+    if (params?.size !== undefined) searchParams.append('size', String(params.size));
+    if (params?.fileName) searchParams.append('fileName', params.fileName);
+    if (params?.categories && params.categories.length > 0) {
+      params.categories.forEach(cat => searchParams.append('categories', cat));
+    }
+    if (params?.extensions && params.extensions.length > 0) {
+      params.extensions.forEach(ext => searchParams.append('extensions', ext));
+    }
+    if (params?.year) searchParams.append('year', String(params.year));
+    if (params?.tags && params.tags.length > 0) {
+      params.tags.forEach(tag => searchParams.append('tags', tag));
+    }
+    if (params?.dateFrom) searchParams.append('dateFrom', params.dateFrom);
+    if (params?.dateTo) searchParams.append('dateTo', params.dateTo);
+    if (params?.planId) searchParams.append('planId', params.planId);
+
+    const query = searchParams.toString();
+    const url = query
+      ? `${API_ENDPOINTS.documents.shared}?${query}`
+      : API_ENDPOINTS.documents.shared;
+    const response = await api.get<SharedDocumentsResponse>(url);
     return response.data;
   },
 

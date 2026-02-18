@@ -37,8 +37,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
         <Box
           sx={{
             flexGrow: 1,
-            p: 3,
+            p: { xs: 1.5, sm: 2, md: 3 },
             backgroundColor: (theme) => theme.palette.background.default,
+            overflow: 'hidden',
           }}
         >
           {children}

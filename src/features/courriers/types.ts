@@ -86,38 +86,38 @@ export const statusConfig: Record<
   string,
   { label: string; color: string; bg: string }
 > = {
-  haute: { label: "haute", color: "#3385F0", bg: "#EAF3FD" },
-  moyenne: { label: "moyenne", color: "#F68D2A", bg: "#FEEFE1" },
-  basse: { label: "basse", color: "#099F69", bg: "#E6F5F0" },
-  spam: { label: "spam", color: "#77878F", bg: "#F4F7F9" },
-  received: { label: "received", color: "#77878F", bg: "#F4F7F9" },
+  haute: { label: "haute", color: "#8B3A2F", bg: "#FBF0EE" },
+  moyenne: { label: "moyenne", color: "#B45309", bg: "#FFF8EB" },
+  basse: { label: "basse", color: "#10B981", bg: "#ECFDF5" },
+  spam: { label: "spam", color: "#6C7A86", bg: "#F8F9FA" },
+  received: { label: "received", color: "#6C7A86", bg: "#F8F9FA" },
   // Statuts de l'API mails
   "haute - PROBLÈME": {
     label: "haute - problème",
-    color: "#D02241",
-    bg: "#F9E2E6",
+    color: "#EF4444",
+    bg: "#FEF2F2",
   },
   "moyenne - PROBLÈME": {
     label: "moyenne - problème",
-    color: "#F68D2A",
-    bg: "#FEEFE1",
+    color: "#B45309",
+    bg: "#FFF8EB",
   },
   "moyenne - OPPORTUNITÉ": {
     label: "moyenne - opportunité",
-    color: "#099F69",
-    bg: "#E6F5F0",
+    color: "#10B981",
+    bg: "#ECFDF5",
   },
   "haute - OPPORTUNITÉ": {
     label: "haute - opportunité",
-    color: "#099F69",
-    bg: "#E6F5F0",
+    color: "#10B981",
+    bg: "#ECFDF5",
   },
-  "Non évaluable": { label: "non évaluable", color: "#77878F", bg: "#F4F7F9" },
+  "Non évaluable": { label: "non évaluable", color: "#6C7A86", bg: "#F8F9FA" },
   // Statuts existants pour compatibilité
-  nouveau: { label: "nouveau", color: "#3385F0", bg: "#EAF3FD" },
-  en_cours: { label: "en cours", color: "#F68D2A", bg: "#FEEFE1" },
-  traite: { label: "traité", color: "#099F69", bg: "#E6F5F0" },
-  archive: { label: "archivé", color: "#77878F", bg: "#F4F7F9" },
+  nouveau: { label: "nouveau", color: "#8B3A2F", bg: "#FBF0EE" },
+  en_cours: { label: "en cours", color: "#B45309", bg: "#FFF8EB" },
+  traite: { label: "traité", color: "#10B981", bg: "#ECFDF5" },
+  archive: { label: "archivé", color: "#6C7A86", bg: "#F8F9FA" },
 };
 
 export const priorityConfig: Record<
@@ -125,37 +125,37 @@ export const priorityConfig: Record<
   { label: string; color: string; bg: string }
 > = {
   // Priorités principales
-  "Haute": { label: "haute", color: "#D02241", bg: "#F9E2E6" },
-  "Moyenne": { label: "moyenne", color: "#F68D2A", bg: "#FEEFE1" },
-  "Basse": { label: "basse", color: "#099F69", bg: "#E6F5F0" },
+  "Haute": { label: "haute", color: "#EF4444", bg: "#FEF2F2" },
+  "Moyenne": { label: "moyenne", color: "#B45309", bg: "#FFF8EB" },
+  "Basse": { label: "basse", color: "#10B981", bg: "#ECFDF5" },
   
   // Combinaisons avec contexte
   "Moyenne - OPPORTUNITÉ": {
     label: "moyenne - opportunité",
-    color: "#099F69",
-    bg: "#E6F5F0",
+    color: "#10B981",
+    bg: "#ECFDF5",
   },
   "Moyenne - PROBLÈME": {
     label: "moyenne - problème",
-    color: "#F68D2A",
-    bg: "#FEEFE1",
+    color: "#B45309",
+    bg: "#FFF8EB",
   },
   "Haute - OPPORTUNITÉ": {
     label: "haute - opportunité",
-    color: "#099F69",
-    bg: "#E6F5F0",
+    color: "#10B981",
+    bg: "#ECFDF5",
   },
   "Haute - PROBLÈME": {
     label: "haute - problème",
-    color: "#D02241",
-    bg: "#F9E2E6",
+    color: "#EF4444",
+    bg: "#FEF2F2",
   },
   
   // Non évaluable
   "Non évaluable": { 
     label: "non évaluable", 
-    color: "#77878F", 
-    bg: "#F4F7F9" 
+    color: "#6C7A86", 
+    bg: "#F8F9FA" 
   },
 };
 

@@ -18,6 +18,7 @@ import {
   ShareWithUsersRequest,
   ShareWithUsersResponse,
   SharedDocumentsResponse,
+  SharedDocumentsFilterParams,
   QuickShareDocumentRequest,
 } from "../types";
 import { QUERY_KEYS } from "@/core/constants";
@@ -434,7 +435,7 @@ export function useSharedDocuments() {
   return useSharedDocumentsPaginated({});
 }
 
-export function useSharedDocumentsPaginated(params: { page?: number; size?: number }) {
+export function useSharedDocumentsPaginated(params: SharedDocumentsFilterParams) {
   const dispatch = useAppDispatch();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [...QUERY_KEYS.documentsShared, params],

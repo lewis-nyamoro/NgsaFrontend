@@ -74,6 +74,13 @@ interface UploadBatchesState {
   sseConnectedByBatchId: Record<string, boolean>;
   errorsByBatchId: Record<string, string | null>;
   historyBatches: UploadBatchTracking[];
+  historyMeta: {
+    total: number;
+    totalPages: number;
+    page: number;
+    size: number;
+    hasMore: boolean;
+  };
 }
 
 const initialState: UploadBatchesState = {
@@ -83,6 +90,13 @@ const initialState: UploadBatchesState = {
   sseConnectedByBatchId: {},
   errorsByBatchId: {},
   historyBatches: [],
+  historyMeta: {
+    total: 0,
+    totalPages: 0,
+    page: 0,
+    size: 20,
+    hasMore: false,
+  },
 };
 
 const upsertBatchId = (state: UploadBatchesState, batchId: string) => {
@@ -145,8 +159,32 @@ const uploadBatchesSlice = createSlice({
       state.documentsByBatchId[batchId] = documents;
     },
 
-    setHistoryBatches: (state, action: PayloadAction<UploadBatchTracking[]>) => {
-      state.historyBatches = action.payload;
+    setHistoryBatches: (
+      state,
+      action: PayloadAction<{
+        batches: UploadBatchTracking[];
+        total: number;
+        totalPages: number;
+        page: number;
+        size: number;
+        append?: boolean;
+      }>
+    ) => {
+      const { batches, total, totalPages, page, size, append } = action.payload;
+      
+      if (append) {
+        state.historyBatches = [...state.historyBatches, ...batches];
+      } else {
+        state.historyBatches = batches;
+      }
+      
+      state.historyMeta = {
+        total,
+        totalPages,
+        page,
+        size,
+        hasMore: page + 1 < totalPages,
+      };
     },
 
     setBatchError: (state, action: PayloadAction<{ batchId: string; error: string | null }>) => {

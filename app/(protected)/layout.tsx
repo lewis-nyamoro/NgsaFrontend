@@ -17,6 +17,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import Footer from '@/components/layout/Footer';
 import { NavigationLoader } from '@/components/common/layout/NavigationLoader';
 import { PageLoading } from '@/components/animations/LoadingOverlay';
+import { NavigationProgress } from '@/components/common/navigation';
 
 // ============================================
 // COMPONENT
@@ -98,6 +99,9 @@ export default function ProtectedLayout({
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+      {/* Navigation Progress Indicator */}
+      <NavigationProgress />
+      
       {/* Sidebar */}
       <Sidebar open={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} />
 

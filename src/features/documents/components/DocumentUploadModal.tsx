@@ -64,6 +64,7 @@ import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { setCredentials, setLoading } from '@/store/slices/authSlice';
 import { authService } from '@/features/auth/services/authService';
 import { json } from 'stream/consumers';
+import { Department } from '../types';
 
 
 // ============================================
@@ -75,12 +76,13 @@ export interface UploadFormData {
   category: string;
   description: string;
   tags: string[];
-  isMomentFort: boolean;
-  isRoutine: boolean;
+  isSharedToDepartement: boolean;
+  isSharedToOtherDepartement: boolean;
   deadLine: Dayjs | null;
   planId: string;
   sourceType: string;
   useAI: boolean;
+  departmentId?: string;
 }
 
 export interface QuickShareFormData {
@@ -102,6 +104,7 @@ export interface DocumentUploadModalProps {
   availableUsers?: Array<{ id: string; email: string; name: string; avatar?: string }>;
   isLoadingUsers?: boolean;
   uploadFiles?: File[];
+  departments?: Partial<Department>[];  
 }
 
 // ============================================
@@ -141,7 +144,7 @@ export interface ShareFormData {
 // ============================================
 
 const defaultCategories = ['RAPPORT', 'FACTURE', 'CONTRAT', 'COURRIER', 'RH', 'FINANCE', 'JURIDIQUE', 'TECHNIQUE', 'AUTRE'];
-const defaultSourceTypes = ['upload', 'mail', 'scan', 'import', 'api'];
+const defaultSourceTypes = ['upload',  'scan'];
 const defaultPlans = [
   { id: '1001', name: 'Plan Standard' },
   { id: '1002', name: 'Plan Premium' },
@@ -166,6 +169,7 @@ export function DocumentUploadModal({
   isLoadingUsers = false,
   mode = 'upload', // 'upload' | 'quick-share'
   uploadFiles,
+  departments,
 }: DocumentUploadModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -182,12 +186,14 @@ export function DocumentUploadModal({
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
-  const [isMomentFort, setIsMomentFort] = useState(false);
-  const [isRoutine, setIsRoutine] = useState(true);
+  const [isSharedToDepartement, setIsSharedToDepartement] = useState(false);
+  const [isSharedToOtherDepartement, setIsSharedToOtherDepartement] = useState(false);
+  const [isRoutine, setIsRoutine] = useState(false);
   const [deadLine, setDeadLine] = useState<Dayjs | null>(null);
   const [planId, setPlanId] = useState('');
   const [sourceType, setSourceType] = useState('upload');
   const [useAI, setUseAI] = useState(false);
+  const [department, setDepartment] = useState<string>('');
 
   // Tab state
   const [activeTab, setActiveTab] = useState( mode === 'upload' ? 0 : 1);
@@ -260,8 +266,8 @@ export function DocumentUploadModal({
     setCategory('');
     setDescription('');
     setTags([]);
-    setIsMomentFort(false);
-    setIsRoutine(true);
+    setIsSharedToDepartement(false);
+    setIsSharedToOtherDepartement(false);
     setDeadLine(null);
     setError(null);
     setSuccess(null);
@@ -278,12 +284,13 @@ export function DocumentUploadModal({
         category,
         description,
         tags,
-        isMomentFort,
-        isRoutine,
+        isSharedToDepartement,
+        isSharedToOtherDepartement,
         deadLine,
         planId,
         sourceType,
         useAI: effectiveUseAI,
+        departmentId: department || undefined,
       });
       resetForm();
     }
@@ -356,6 +363,8 @@ export function DocumentUploadModal({
   // Check if form is valid
   const isFormValid = files.length > 0 && planId != '' && (isMultiUpload || effectiveUseAI || (category !== '' && sourceType !== ''));
   const isQuickShareFormValid = files.length > 0 && selectedUsers.length > 0;
+
+  console.log("departmentOptions", departments);
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="fr">
       <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
@@ -549,6 +558,20 @@ export function DocumentUploadModal({
                 <Stack spacing={2.5}>
                   {/* Row 1: Category & Source Type */}
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                    <FormControl fullWidth>
+                      <InputLabel>Départements </InputLabel>
+                      <Select
+                        value={department}
+                        label={`Département`}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        disabled={isFieldDisabled}
+                      >
+                        {departments?.map((dept) => (
+                          <MenuItem key={dept.id} value={dept.id}>{dept.name}</MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+
                     <FormControl fullWidth required={isFieldRequired}>
                       <InputLabel>Catégorie {effectiveUseAI && '(auto)'}</InputLabel>
                       <Select
@@ -596,29 +619,29 @@ export function DocumentUploadModal({
                     <FormControlLabel
                       control={
                         <Switch
-                          checked={isRoutine}
-                          onChange={(e) => setIsRoutine(e.target.checked)}
+                          checked={isSharedToDepartement}
+                          onChange={(e) => setIsSharedToDepartement(e.target.checked)}
                           disabled={isFieldDisabled}
                         />
                       }
                       label={
-                        <Tooltip title="Document récurrent ou de routine">
-                          <Typography variant="body2">Document routine</Typography>
+                        <Tooltip title="disponible sans restriction a tout les membres du departement ">
+                          <Typography variant="body2">Partage avec le departements </Typography>
                         </Tooltip>
                       }
                     />
                     <FormControlLabel
                       control={
                         <Switch
-                          checked={isMomentFort}
-                          onChange={(e) => setIsMomentFort(e.target.checked)}
+                          checked={isSharedToOtherDepartement}
+                          onChange={(e) => setIsSharedToOtherDepartement(e.target.checked)}
                           disabled={isFieldDisabled}
                           color="warning"
                         />
                       }
                       label={
-                        <Tooltip title="Marquer comme moment fort / document important">
-                          <Typography variant="body2">Moment fort</Typography>
+                        <Tooltip title="Le document sera automatiquement visible dans les autre departements sans restriction ">
+                          <Typography variant="body2">Public visible par d'autres départements</Typography>
                         </Tooltip>
                       }
                     />

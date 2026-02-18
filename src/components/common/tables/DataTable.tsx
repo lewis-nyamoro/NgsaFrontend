@@ -95,9 +95,26 @@ export function DataTable<T>({
   return (
     <TableContainer
       component={Paper}
-      sx={{ maxHeight, ...sx }}
+      sx={{
+        maxHeight,
+        overflowX: 'auto',
+        // Subtle fade hint on mobile to indicate horizontal scroll
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: '24px',
+          pointerEvents: 'none',
+          background: 'linear-gradient(to left, rgba(0,0,0,0.03), transparent)',
+          display: { xs: 'block', md: 'none' },
+        },
+        position: 'relative',
+        ...sx,
+      }}
     >
-      <Table stickyHeader={stickyHeader}>
+      <Table stickyHeader={stickyHeader} sx={{ minWidth: 650 }}>
         <TableHead>
           <TableRow>
             {selectable && (

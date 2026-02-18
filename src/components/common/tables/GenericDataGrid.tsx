@@ -520,7 +520,7 @@ export function GenericDataGrid<T extends GridValidRowModel>({
       border: 'none',
       borderRadius: 2,
       '& .MuiDataGrid-columnHeaders': {
-        bgcolor: 'grey.50',
+        bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.background.paper, 0.6) : 'grey.50',
         borderBottom: '2px solid',
         borderColor: 'divider',
       },

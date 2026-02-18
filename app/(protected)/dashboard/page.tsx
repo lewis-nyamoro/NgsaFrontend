@@ -16,6 +16,8 @@ import {
   Tabs,
   Tab,
   Collapse,
+  useTheme,
+  alpha,
 } from '@mui/material';
 import { motion } from 'framer-motion';
 import { PageTransition } from '@/components/animations/PageTransition';
@@ -211,6 +213,7 @@ function ChartCard({ title, subtitle, children, action }: { title: string; subti
 
 // Carte Projet
 function ProjectItem({ project }: { project: ProjectData }) {
+  const theme = useTheme();
   const statusColors = {
     'En cours': { bg: 'info.light', text: 'info.dark' },
     'Terminé': { bg: 'success.light', text: 'success.dark' },
@@ -222,10 +225,10 @@ function ProjectItem({ project }: { project: ProjectData }) {
       sx={{
         p: 2,
         borderRadius: 2,
-        bgcolor: 'grey.50',
+        bgcolor: alpha(theme.palette.background.default, 0.6),
         mb: 2,
         '&:last-child': { mb: 0 },
-        '&:hover': { bgcolor: 'grey.100' },
+        '&:hover': { bgcolor: alpha(theme.palette.action.hover, 0.08) },
         transition: 'background-color 0.2s',
       }}
     >
@@ -260,7 +263,7 @@ function ProjectItem({ project }: { project: ProjectData }) {
           sx={{
             height: 6,
             borderRadius: 3,
-            bgcolor: 'grey.200',
+            bgcolor: alpha(theme.palette.divider, 0.3),
             '& .MuiLinearProgress-bar': {
               borderRadius: 3,
               bgcolor: project.progress === 100 ? 'success.main' : 'primary.main',
@@ -289,6 +292,7 @@ function ProjectItem({ project }: { project: ProjectData }) {
 
 // Élément Activité
 function ActivityItem({ activity }: { activity: ActivityData }) {
+  const theme = useTheme();
   const typeIcons = {
     task: <CheckCircle sx={{ fontSize: 18 }} />,
     meeting: <People sx={{ fontSize: 18 }} />,
@@ -296,12 +300,14 @@ function ActivityItem({ activity }: { activity: ActivityData }) {
     alert: <Warning sx={{ fontSize: 18 }} />,
   };
 
-  const typeColors = {
-    task: 'success.main',
-    meeting: 'info.main',
-    mail: 'primary.main',
-    alert: 'warning.main',
+  const typeColorMap = {
+    task: theme.palette.success.main,
+    meeting: theme.palette.info.main,
+    mail: theme.palette.primary.main,
+    alert: theme.palette.warning.main,
   };
+
+  const activityColor = typeColorMap[activity.type];
 
   return (
     <Box
@@ -319,8 +325,8 @@ function ActivityItem({ activity }: { activity: ActivityData }) {
         sx={{
           width: 36,
           height: 36,
-          bgcolor: `${typeColors[activity.type]}15`,
-          color: typeColors[activity.type],
+          bgcolor: alpha(activityColor, 0.12),
+          color: activityColor,
         }}
       >
         {typeIcons[activity.type]}
@@ -344,6 +350,7 @@ function ActivityItem({ activity }: { activity: ActivityData }) {
 
 // Score de Santé
 function HealthScore({ score, details }: { score: number; details?: Record<string, number> }) {
+  const theme = useTheme();
   const getScoreColor = (s: number) => {
     if (s >= 80) return 'success.main';
     if (s >= 60) return 'warning.main';
@@ -355,7 +362,7 @@ function HealthScore({ score, details }: { score: number; details?: Record<strin
       sx={{
         p: 4,
         mb: 3,
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
         color: 'white',
         position: 'relative',
         overflow: 'hidden',
@@ -451,6 +458,7 @@ function HealthScore({ score, details }: { score: number; details?: Record<strin
 // PAGE PRINCIPALE
 // ============================================================================
 export default function DashboardPage() {
+  const theme = useTheme();
   const { dashboardData, isLoading } = useDashboard();
   const { healthScore } = useHealthScore();
   const { isEssential } = useDisplayMode();
@@ -464,8 +472,8 @@ export default function DashboardPage() {
       change: 12.5,
       changeLabel: 'vs mois dernier',
       icon: <AttachMoney />,
-      color: '#099F69',
-      bgColor: '#E6F5F0',
+      color: theme.palette.success.main,
+      bgColor: alpha(theme.palette.success.main, 0.08),
     },
     {
       title: 'Tâches Actives',
@@ -473,8 +481,8 @@ export default function DashboardPage() {
       change: -5,
       changeLabel: '8 urgentes',
       icon: <Assignment />,
-      color: '#3385F0',
-      bgColor: '#EAF3FD',
+      color: theme.palette.primary.main,
+      bgColor: alpha(theme.palette.primary.main, 0.08),
     },
     {
       title: 'Employés Présents',
@@ -482,16 +490,16 @@ export default function DashboardPage() {
       change: 0,
       changeLabel: '100% présence',
       icon: <People />,
-      color: '#F68D2A',
-      bgColor: '#FEEFE1',
+      color: theme.palette.secondary.main,
+      bgColor: alpha(theme.palette.secondary.main, 0.08),
     },
     {
       title: 'Alertes',
       value: dashboardData?.alerts || 3,
       changeLabel: '2 critiques',
       icon: <Warning />,
-      color: '#D02241',
-      bgColor: '#F9E2E6',
+      color: theme.palette.error.main,
+      bgColor: alpha(theme.palette.error.main, 0.08),
     },
   ];
 
@@ -506,10 +514,10 @@ export default function DashboardPage() {
   ];
 
   const tasksData = [
-    { name: 'Terminées', value: 45, color: '#099F69' },
-    { name: 'En cours', value: 12, color: '#3385F0' },
-    { name: 'En attente', value: 8, color: '#F68D2A' },
-    { name: 'Annulées', value: 3, color: '#D02241' },
+    { name: 'Terminées', value: 45, color: theme.palette.success.main },
+    { name: 'En cours', value: 12, color: theme.palette.primary.main },
+    { name: 'En attente', value: 8, color: theme.palette.secondary.main },
+    { name: 'Annulées', value: 3, color: theme.palette.error.main },
   ];
 
   const projectsData: ProjectData[] = [
@@ -581,19 +589,22 @@ export default function DashboardPage() {
               <AreaChart data={revenueData}>
                 <defs>
                   <linearGradient id="colorCa" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3385F0" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#3385F0" stopOpacity={0} />
+                    <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
+                    <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EBF2F5" />
-                <XAxis dataKey="mois" stroke="#77878F" fontSize={12} />
-                <YAxis stroke="#77878F" fontSize={12} tickFormatter={(v) => `${v}M`} />
+                <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
+                <XAxis dataKey="mois" stroke={theme.palette.text.secondary} fontSize={12} />
+                <YAxis stroke={theme.palette.text.secondary} fontSize={12} tickFormatter={(v) => `${v}M`} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#fff',
-                    border: '1px solid #DBE6EB',
+                    backgroundColor: theme.palette.background.paper,
+                    border: `1px solid ${theme.palette.divider}`,
                     borderRadius: 8,
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                    boxShadow: theme.palette.mode === 'dark'
+                      ? '0 4px 12px rgba(0,0,0,0.4)'
+                      : '0 4px 12px rgba(0,0,0,0.1)',
+                    color: theme.palette.text.primary,
                   }}
                   formatter={(value: number) => [`${value}M FCFA`, '']}
                 />
@@ -601,7 +612,7 @@ export default function DashboardPage() {
                 <Area
                   type="monotone"
                   dataKey="ca"
-                  stroke="#3385F0"
+                  stroke={theme.palette.primary.main}
                   fill="url(#colorCa)"
                   strokeWidth={3}
                   name="CA Réalisé"
@@ -609,7 +620,7 @@ export default function DashboardPage() {
                 <Area
                   type="monotone"
                   dataKey="objectif"
-                  stroke="#F68D2A"
+                  stroke={theme.palette.secondary.main}
                   fill="transparent"
                   strokeWidth={2}
                   strokeDasharray="5 5"

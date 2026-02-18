@@ -6,7 +6,7 @@
 
 'use client';
 
-import { Box, Tooltip, Typography, alpha } from '@mui/material';
+import { Box, Tooltip, Typography, alpha, useTheme } from '@mui/material';
 import { ViewCompact, ViewAgenda } from '@mui/icons-material';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { toggleDisplayMode, selectDisplayMode } from '@/store/slices/uiSlice';
@@ -18,7 +18,10 @@ import { toggleDisplayMode, selectDisplayMode } from '@/store/slices/uiSlice';
 export default function DisplayModeToggle() {
   const dispatch = useAppDispatch();
   const displayMode = useAppSelector(selectDisplayMode);
+  const theme = useTheme();
   const isEssential = displayMode === 'essential';
+  const successColor = theme.palette.success.main;
+  const primaryColor = theme.palette.primary.main;
 
   const handleToggle = () => {
     dispatch(toggleDisplayMode());
@@ -55,24 +58,22 @@ export default function DisplayModeToggle() {
           borderRadius: 2.5,
           cursor: 'pointer',
           bgcolor: isEssential 
-            ? alpha('#099F69', 0.1) 
-            : alpha('#3385F0', 0.08),
+            ? alpha(successColor, 0.1) 
+            : alpha(primaryColor, 0.08),
           border: '1px solid',
           borderColor: isEssential 
-            ? alpha('#099F69', 0.3) 
-            : alpha('#3385F0', 0.2),
+            ? alpha(successColor, 0.3) 
+            : alpha(primaryColor, 0.2),
           transition: 'all 0.25s ease-in-out',
           '&:hover': {
             bgcolor: isEssential 
-              ? alpha('#099F69', 0.15) 
-              : alpha('#3385F0', 0.12),
+              ? alpha(successColor, 0.15) 
+              : alpha(primaryColor, 0.12),
             borderColor: isEssential 
-              ? alpha('#099F69', 0.4) 
-              : alpha('#3385F0', 0.3),
+              ? alpha(successColor, 0.4) 
+              : alpha(primaryColor, 0.3),
             transform: 'scale(1.02)',
-            boxShadow: isEssential
-              ? '0 4px 12px rgba(9, 159, 105, 0.2)'
-              : '0 4px 12px rgba(51, 133, 240, 0.15)',
+            boxShadow: `0 4px 12px ${alpha(isEssential ? successColor : primaryColor, 0.2)}`,
           },
           '&:active': {
             transform: 'scale(0.98)',
@@ -86,7 +87,7 @@ export default function DisplayModeToggle() {
             width: 44,
             height: 24,
             borderRadius: 12,
-            bgcolor: isEssential ? '#099F69' : '#3385F0',
+            bgcolor: isEssential ? successColor : primaryColor,
             transition: 'background-color 0.3s ease',
             boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.15)',
           }}
@@ -109,9 +110,9 @@ export default function DisplayModeToggle() {
             }}
           >
             {isEssential ? (
-              <ViewCompact sx={{ fontSize: 12, color: '#099F69' }} />
+              <ViewCompact sx={{ fontSize: 12, color: successColor }} />
             ) : (
-              <ViewAgenda sx={{ fontSize: 12, color: '#3385F0' }} />
+              <ViewAgenda sx={{ fontSize: 12, color: primaryColor }} />
             )}
           </Box>
         </Box>
@@ -121,7 +122,7 @@ export default function DisplayModeToggle() {
           variant="caption"
           sx={{
             fontWeight: 600,
-            color: isEssential ? '#099F69' : '#3385F0',
+            color: isEssential ? successColor : primaryColor,
             minWidth: 55,
             transition: 'color 0.2s ease',
             userSelect: 'none',

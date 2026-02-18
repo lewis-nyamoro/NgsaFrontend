@@ -25,7 +25,7 @@ import {
   Groups,
   FolderShared,
 } from '@mui/icons-material';
-import { Document } from '../types';
+import { Document, SharedDocumentsFilterParams } from '../types';
 import { getDocumentsReceivedByTeams, TeamSharedDocument } from '@/services/documentShareService';
 import { DataTable, Column } from '@/components/common/tables/DataTable';
 import { useDocuments } from '../hooks/useDocuments';
@@ -43,12 +43,14 @@ interface TeamSharedDocumentsViewProps {
   companyId: string;
   token: string;
   onDocumentClick?: (document: Document) => void;
+  filters?: Omit<SharedDocumentsFilterParams, 'page' | 'size'>;
 }
 
 export function TeamSharedDocumentsView({
   companyId,
   token,
   onDocumentClick,
+  filters,
 }: TeamSharedDocumentsViewProps) {
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
@@ -59,8 +61,8 @@ export function TeamSharedDocumentsView({
   const { markAsSeen, markDocumentAsRead } = useDocuments({});
 
   const teamSharedQueryKey = useMemo(
-    () => [...QUERY_KEYS.documentsTeamShared, companyId, page, rowsPerPage],
-    [companyId, page, rowsPerPage],
+    () => [...QUERY_KEYS.documentsTeamShared, companyId, page, rowsPerPage, filters],
+    [companyId, page, rowsPerPage, filters],
   );
 
   const {
@@ -69,7 +71,7 @@ export function TeamSharedDocumentsView({
     error,
   } = useQuery({
     queryKey: teamSharedQueryKey,
-    queryFn: () => getDocumentsReceivedByTeams({ companyId, token }, { page, size: rowsPerPage }),
+    queryFn: () => getDocumentsReceivedByTeams({ companyId, token }, { page, size: rowsPerPage, ...filters }),
     enabled: Boolean(companyId && token),
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
@@ -247,7 +249,7 @@ export function TeamSharedDocumentsView({
                   width: 8,
                   height: 8,
                   borderRadius: '50%',
-                  bgcolor: '#099F69',
+                  bgcolor: '#10B981',
                   zIndex: 1,
                   border: '2px solid white',
                 }}
@@ -290,7 +292,7 @@ export function TeamSharedDocumentsView({
           icon={<Groups sx={{ fontSize: 14 }} />}
           label={doc.sharedViaTeam?.name || 'Équipe'}
           size="small"
-          sx={{ bgcolor: alpha('#099F69', 0.1), color: '#099F69' }}
+          sx={{ bgcolor: alpha('#10B981', 0.1), color: '#10B981' }}
         />
       ),
     },
@@ -301,7 +303,7 @@ export function TeamSharedDocumentsView({
         <Chip
           label={doc.category || '-'}
           size="small"
-          sx={{ bgcolor: alpha('#3385F0', 0.1), color: '#3385F0' }}
+          sx={{ bgcolor: alpha('#8B3A2F', 0.1), color: '#8B3A2F' }}
         />
       ),
     },
@@ -328,7 +330,7 @@ export function TeamSharedDocumentsView({
       label: 'Par',
       render: (doc) => (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Avatar sx={{ width: 24, height: 24, fontSize: 12, bgcolor: '#3385F0' }}>
+          <Avatar sx={{ width: 24, height: 24, fontSize: 12, bgcolor: '#8B3A2F' }}>
             {doc.sharedBy?.nom?.charAt(0).toUpperCase() || doc.createdBy?.nom?.charAt(0).toUpperCase() || 'U'}
           </Avatar>
           <Typography variant="body2" color="text.secondary">
@@ -378,7 +380,7 @@ export function TeamSharedDocumentsView({
           sx={{
             p: 3,
             mb: 3,
-            background: `linear-gradient(135deg, ${alpha('#099F69', 0.1)} 0%, ${alpha('#3385F0', 0.1)} 100%)`,
+            background: `linear-gradient(135deg, ${alpha('#8B3A2F', 0.08)} 0%, ${alpha('#B45309', 0.08)} 100%)`,
             border: '1px solid',
             borderColor: 'divider',
           }}
@@ -416,13 +418,13 @@ export function TeamSharedDocumentsView({
         sx={{
           p: 3,
           mb: 3,
-          background: `linear-gradient(135deg, ${alpha('#099F69', 0.1)} 0%, ${alpha('#3385F0', 0.1)} 100%)`,
+          background: `linear-gradient(135deg, ${alpha('#8B3A2F', 0.08)} 0%, ${alpha('#B45309', 0.08)} 100%)`,
           border: '1px solid',
           borderColor: 'divider',
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Avatar sx={{ bgcolor: '#099F69', width: 56, height: 56 }}>
+          <Avatar sx={{ bgcolor: '#8B3A2F', width: 56, height: 56 }}>
             <FolderShared sx={{ fontSize: 32 }} />
           </Avatar>
           <Box sx={{ flex: 1 }}>

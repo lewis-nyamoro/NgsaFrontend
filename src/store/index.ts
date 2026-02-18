@@ -7,6 +7,7 @@ import uploadBatchesReducer from './slices/uploadBatchesSlice';
 import documentsReducer from './slices/documentsSlice';
 import foldersReducer from './slices/foldersSlice';
 import sharedDocumentsReducer from './slices/sharedDocumentsSlice';
+import departmentsReducer from './slices/departmentsSlice';
 
 export const store = configureStore({
   reducer: {
@@ -18,6 +19,7 @@ export const store = configureStore({
     documents: documentsReducer,
     folders: foldersReducer,
     sharedDocuments: sharedDocumentsReducer,
+    departments: departmentsReducer,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware(),
 });

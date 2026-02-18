@@ -68,15 +68,15 @@ export type CreateTaskRequest = z.infer<typeof CreateTaskSchema>;
 // ============================================
 
 export const priorityConfig: Record<TaskPriority, { bg: string; text: string; label: string }> = {
-  low: { bg: '#E6F5F0', text: '#099F69', label: 'Basse' },
-  medium: { bg: '#EAF3FD', text: '#3385F0', label: 'Moyenne' },
-  high: { bg: '#FEEFE1', text: '#F68D2A', label: 'Haute' },
-  urgent: { bg: '#F9E2E6', text: '#D02241', label: 'Urgente' },
+  low: { bg: '#ECFDF5', text: '#10B981', label: 'Basse' },
+  medium: { bg: '#FBF0EE', text: '#8B3A2F', label: 'Moyenne' },
+  high: { bg: '#FFF8EB', text: '#B45309', label: 'Haute' },
+  urgent: { bg: '#FEF2F2', text: '#EF4444', label: 'Urgente' },
 };
 
 export const statusConfig: Record<TaskStatus, { color: string; label: string }> = {
-  todo: { color: '#77878F', label: 'À faire' },
-  in_progress: { color: '#3385F0', label: 'En cours' },
-  review: { color: '#F68D2A', label: 'En revue' },
-  done: { color: '#099F69', label: 'Terminé' },
+  todo: { color: '#6C7A86', label: 'À faire' },
+  in_progress: { color: '#8B3A2F', label: 'En cours' },
+  review: { color: '#B45309', label: 'En revue' },
+  done: { color: '#10B981', label: 'Terminé' },
 };

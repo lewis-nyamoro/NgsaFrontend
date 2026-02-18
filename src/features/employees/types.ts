@@ -41,11 +41,11 @@ export type EmployeeUpdate = z.infer<typeof EmployeeUpdateSchema>;
 // ============================================
 
 export const EMPLOYEE_STATUS_OPTIONS = [
-  { value: 'actif', label: 'Actif', color: '#099F69' },
-  { value: 'conge', label: 'En congé', color: '#F68D2A' },
-  { value: 'mission', label: 'En mission', color: '#3385F0' },
-  { value: 'inactif', label: 'Inactif', color: '#6B7280' },
-  { value: 'suspendu', label: 'Suspendu', color: '#D02241' },
+  { value: 'actif', label: 'Actif', color: '#10B981' },
+  { value: 'conge', label: 'En congé', color: '#B45309' },
+  { value: 'mission', label: 'En mission', color: '#8B3A2F' },
+  { value: 'inactif', label: 'Inactif', color: '#6C7A86' },
+  { value: 'suspendu', label: 'Suspendu', color: '#EF4444' },
 ] as const;
 
 export const DEPARTMENT_OPTIONS = [

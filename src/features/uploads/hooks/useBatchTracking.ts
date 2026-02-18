@@ -117,16 +117,22 @@ export function useBatchTracking(batchId: string) {
     }
   }, [batchId, dispatch, stopAllTracking]);
 
-  const getBatchHistory = useCallback(async () => {
+  const getBatchHistory = useCallback(async (page: number = 0, size: number = 20, append: boolean = false) => {
     if (stoppedRef.current || completedRef.current) return;
     try{
-      const history = await uploadService.getBatchHistory();
-      dispatch(setHistoryBatches( history || []));
+      const response = await uploadService.getBatchHistory(page, size);
+      dispatch(setHistoryBatches({
+        batches: response.batches || [],
+        total: response.total,
+        totalPages: response.totalPages,
+        page: response.page,
+        size: response.size,
+        append,
+      }));
     }catch(e: any){
       dispatch(setBatchError({ batchId, error: e?.message || 'Erreur lors de la récupération de l\'historique' }));
     }
-
-   }, []) 
+   }, [dispatch, batchId]) 
 
  
 

@@ -158,7 +158,7 @@ export const StatCard = forwardRef<HTMLDivElement, StatCardProps>(
       title,
       value,
       icon,
-      iconBgColor = '#3385F0',
+      iconBgColor = '#8B3A2F',
       iconColor,
       trend,
       loading = false,
@@ -251,7 +251,7 @@ export interface ActionCardProps extends Omit<CardProps, 'title'> {
 
 export const ActionCard = forwardRef<HTMLDivElement, ActionCardProps>(
   function ActionCard(
-    { title, description, icon, iconBgColor = '#3385F0', status, onClick, ...props },
+    { title, description, icon, iconBgColor = '#8B3A2F', status, onClick, ...props },
     ref
   ) {
     return (
@@ -291,16 +291,16 @@ export const ActionCard = forwardRef<HTMLDivElement, ActionCardProps>(
                 py: 0.25,
                 borderRadius: 1,
                 bgcolor: alpha(
-                  status.color === 'success' ? '#099F69' :
-                  status.color === 'warning' ? '#F68D2A' :
-                  status.color === 'error' ? '#D02241' :
-                  status.color === 'info' ? '#3385F0' : '#6B7280',
+                  status.color === 'success' ? '#10B981' :
+                  status.color === 'warning' ? '#B45309' :
+                  status.color === 'error' ? '#EF4444' :
+                  status.color === 'info' ? '#8B3A2F' : '#6C7A86',
                   0.1
                 ),
-                color: status.color === 'success' ? '#099F69' :
-                  status.color === 'warning' ? '#F68D2A' :
-                  status.color === 'error' ? '#D02241' :
-                  status.color === 'info' ? '#3385F0' : '#6B7280',
+                color: status.color === 'success' ? '#10B981' :
+                  status.color === 'warning' ? '#B45309' :
+                  status.color === 'error' ? '#EF4444' :
+                  status.color === 'info' ? '#8B3A2F' : '#6C7A86',
               }}
             >
               <Typography variant="caption" fontWeight={600}>

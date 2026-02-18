@@ -15,6 +15,8 @@ import {
   Chip,
   Alert,
   LinearProgress,
+  useTheme,
+  alpha,
 } from "@mui/material";
 import {
   PictureAsPdf,
@@ -32,7 +34,7 @@ import {
 import { Document, formatFileSize, PaginationMeta } from "../types";
 import { TableSkeleton } from "@/components/common/loaders/TableSkeleton";
 import { useDocuments } from "../hooks/useDocuments";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { markUserSharedDocumentAsRead } from "@/store/slices/sharedDocumentsSlice";
 import { DataTable, type Column } from "@/components/common/tables/DataTable";
 
@@ -87,21 +89,21 @@ function DocumentIcon({
 }) {
   const type = fileType?.toLowerCase() || mimeType?.toLowerCase() || "";
 
-  if (type.includes("pdf")) return <PictureAsPdf sx={{ color: "#D02241" }} />;
+  if (type.includes("pdf")) return <PictureAsPdf sx={{ color: 'error.main' }} />;
   if (
     type.includes("image") ||
     type.includes("png") ||
     type.includes("jpg") ||
     type.includes("jpeg")
   ) {
-    return <Image sx={{ color: "#099F69" }} />;
+    return <Image sx={{ color: 'success.main' }} />;
   }
   if (type.includes("word") || type.includes("doc"))
-    return <Description sx={{ color: "#3385F0" }} />;
+    return <Description sx={{ color: 'info.main' }} />;
   if (type.includes("folder") || type === "folder")
-    return <Folder sx={{ color: "#F68D2A" }} />;
+    return <Folder sx={{ color: 'warning.main' }} />;
 
-  return <InsertDriveFile sx={{ color: "#77878F" }} />;
+  return <InsertDriveFile sx={{ color: 'text.secondary' }} />;
 }
 
 // ============================================
@@ -125,12 +127,15 @@ export function DocumentsTable({
   onDownload,
   onMenuOpen,
 }: DocumentsTableProps) {
+  const theme = useTheme();
   const dispatch = useAppDispatch();
   // Mutations pour la mise à jour optimiste
   const { markAsSeen, markDocumentAsRead } = useDocuments({});
 
   // État local pour les documents avec mise à jour optimiste
   const [optimizedDocuments, setOptimizedDocuments] = useState<Document[]>(documents);
+
+  const currentUser = useAppSelector((state) => state.auth.user);
 
   // Synchroniser avec les props documents
   useEffect(() => {
@@ -226,7 +231,7 @@ export function DocumentsTable({
                     width: 8,
                     height: 8,
                     borderRadius: "50%",
-                    bgcolor: "#099F69",
+                    bgcolor: 'success.main',
                   }}
                 />
               )}
@@ -274,8 +279,8 @@ export function DocumentsTable({
           label={doc.category || "-"}
           size="small"
           sx={{
-            bgcolor: "#EAF3FD",
-            color: "#3385F0",
+            bgcolor: alpha(theme.palette.primary.main, 0.08),
+            color: theme.palette.primary.main,
             fontWeight: 500,
             fontSize: "0.7rem",
             height: 22,
@@ -338,7 +343,7 @@ export function DocumentsTable({
             {doc.createdBy?.nom?.charAt(0).toUpperCase() || "U"}
           </Avatar>
           <Typography variant="body2" color="text.secondary">
-            {doc.createdBy?.nom || "Inconnu"}
+            {doc.createdBy?.nom?.charAt(0).toUpperCase() == currentUser?.nom?.charAt(0).toUpperCase() ? "Moi" :doc.createdBy?.nom?.charAt(0).toUpperCase()}
           </Typography>
         </Box>
       ),
@@ -443,10 +448,10 @@ export function DocumentsTable({
         rowSx={(doc) => ({
           cursor: "pointer",
           bgcolor: isNewDocument(doc)
-            ? "rgba(51, 133, 240, 0.08)"
+            ? alpha(theme.palette.primary.main, 0.08)
             : "transparent",
-          borderLeft: isNewDocument(doc) ? "4px solid #3385F0" : "none",
-          "&:hover": { bgcolor: "grey.50" },
+          borderLeft: isNewDocument(doc) ? `4px solid ${theme.palette.primary.main}` : "none",
+          "&:hover": { bgcolor: alpha(theme.palette.action.hover, 0.04) },
         })}
       />
 

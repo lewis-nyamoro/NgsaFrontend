@@ -114,20 +114,20 @@ function getPertinenceLabel(pertinence?: string | null): string {
 function getAiStatusInfo(status?: string | null): { color: string; bgcolor: string; label: string; icon: React.ReactNode } {
   switch (status?.toUpperCase()) {
     case 'COMPLETED':
-      return { color: '#099F69', bgcolor: '#E6F5F0', label: 'Analysé', icon: <CheckCircle sx={{ fontSize: 16 }} /> };
+      return { color: '#10B981', bgcolor: '#ECFDF5', label: 'Analysé', icon: <CheckCircle sx={{ fontSize: 16 }} /> };
     case 'PROCESSING':
-      return { color: '#F68D2A', bgcolor: '#FFF4E5', label: 'En cours', icon: <AccessTime sx={{ fontSize: 16 }} /> };
+      return { color: '#B45309', bgcolor: '#FFF8EB', label: 'En cours', icon: <AccessTime sx={{ fontSize: 16 }} /> };
     case 'PENDING':
-      return { color: '#3385F0', bgcolor: '#EAF3FD', label: 'En attente', icon: <Schedule sx={{ fontSize: 16 }} /> };
+      return { color: '#8B3A2F', bgcolor: '#FBF0EE', label: 'En attente', icon: <Schedule sx={{ fontSize: 16 }} /> };
     case 'FAILED':
-      return { color: '#D32F2F', bgcolor: '#FFEBEE', label: 'Échec', icon: <Warning sx={{ fontSize: 16 }} /> };
+      return { color: '#EF4444', bgcolor: '#FEF2F2', label: 'Échec', icon: <Warning sx={{ fontSize: 16 }} /> };
     default:
-      return { color: '#77878F', bgcolor: '#F5F5F5', label: 'Non traité', icon: <AutoAwesome sx={{ fontSize: 16 }} /> };
+      return { color: '#6C7A86', bgcolor: '#F8F9FA', label: 'Non traité', icon: <AutoAwesome sx={{ fontSize: 16 }} /> };
   }
 }
 
 // Info Card Component
-function InfoCard({ icon, label, value, color = '#3385F0', bgcolor = '#EAF3FD' }: {
+function InfoCard({ icon, label, value, color = '#8B3A2F', bgcolor = '#FBF0EE' }: {
   icon: React.ReactNode;
   label: string;
   value: string | React.ReactNode;
@@ -334,29 +334,29 @@ export function DocumentViewModal({
               icon={<Storage sx={{ fontSize: 20 }} />}
               label="Taille du fichier"
               value={formatFileSize(doc.fileSize)}
-              color="#3385F0"
-              bgcolor="#EAF3FD"
+              color="#8B3A2F"
+              bgcolor="#FBF0EE"
             />
             <InfoCard
               icon={<CalendarToday sx={{ fontSize: 20 }} />}
               label="Dernière modification"
               value={formatDateTime(doc.updatedAt)}
-              color="#F68D2A"
-              bgcolor="#FFF4E5"
+              color="#B45309"
+              bgcolor="#FFF8EB"
             />
             <InfoCard
               icon={<Person sx={{ fontSize: 20 }} />}
               label="Créé par"
               value={doc.createdBy?.nom || 'Inconnu'}
-              color="#A641FA"
-              bgcolor="#F2E4FE"
+              color="#6C7A86"
+              bgcolor="#F8F9FA"
             />
             <InfoCard
               icon={<CloudUpload sx={{ fontSize: 20 }} />}
               label="Source"
               value={doc.sourceType || 'upload'}
-              color="#099F69"
-              bgcolor="#E6F5F0"
+              color="#10B981"
+              bgcolor="#ECFDF5"
             />
           </Box>
         </Box>
@@ -368,16 +368,16 @@ export function DocumentViewModal({
               sx={{
                 p: 2,
                 borderRadius: 2,
-                bgcolor: doc.deadLineValid ? '#E6F5F0' : '#FFF4E5',
+                bgcolor: doc.deadLineValid ? '#ECFDF5' : '#FFF8EB',
                 border: '1px solid',
-                borderColor: doc.deadLineValid ? '#099F69' : '#F68D2A',
+                borderColor: doc.deadLineValid ? '#10B981' : '#B45309',
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 {doc.deadLineValid ? (
-                  <Verified sx={{ color: '#099F69' }} />
+                  <Verified sx={{ color: '#10B981' }} />
                 ) : (
-                  <Warning sx={{ color: '#F68D2A' }} />
+                  <Warning sx={{ color: '#B45309' }} />
                 )}
                 <Box>
                   <Typography variant="caption" color="text.secondary">Échéance</Typography>

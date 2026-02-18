@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import { Providers } from "../src/providers/Providers";
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
 
 export const metadata: Metadata = {
   title: "NGSA - Gestion Autonome d'Entreprise",
@@ -19,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
+      <body style={{ fontFamily: '"Inter Variable", "Inter", "Roboto", "Helvetica", "Arial", sans-serif' }} suppressHydrationWarning>
         <Providers>
           {children}
         </Providers>

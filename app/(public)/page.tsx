@@ -50,25 +50,25 @@ import {
 } from '@mui/icons-material';
 
 const aiCapabilities = [
-  { icon: <Campaign />, title: 'Marketing Digital', description: 'Notoriété et présence en ligne automatisée', color: '#3385F0' },
-  { icon: <TrendingUp />, title: 'Prospection', description: 'Recherche de prospects, marchés et clients', color: '#099F69' },
-  { icon: <Support />, title: 'Service Client', description: 'SAV et support client 24/7', color: '#F68D2A' },
-  { icon: <Handshake />, title: 'Partenariats', description: 'Recherche de partenariats stratégiques', color: '#A641FA' },
-  { icon: <People />, title: 'Ressources Humaines', description: 'Recrutement et gestion RH complète', color: '#0DA6D6' },
-  { icon: <Assignment />, title: 'Gestion de Projets', description: 'Pilotage et respect des délais', color: '#3385F0' },
-  { icon: <AccountBalance />, title: 'Contrôle Financier', description: 'Détection d\'anomalies économiques', color: '#D02241' },
-  { icon: <Savings />, title: 'Épargne & Stocks', description: 'Mise en épargne et contrôle des stocks', color: '#099F69' },
-  { icon: <Computer />, title: 'Parc Informatique', description: 'Monitoring de votre infrastructure IT', color: '#77878F' },
-  { icon: <Folder />, title: 'Archivage', description: 'Archivage numérique de documents', color: '#F68D2A' },
-  { icon: <Groups />, title: 'Pilotage d\'Équipes', description: 'Assistance au management', color: '#A641FA' },
-  { icon: <Gavel />, title: 'Suivi Administratif', description: 'Conformité fiscale et administrative', color: '#3385F0' },
+  { icon: <Campaign />, title: 'Marketing Digital', description: 'Notoriété et présence en ligne automatisée', color: '#8B3A2F' },
+  { icon: <TrendingUp />, title: 'Prospection', description: 'Recherche de prospects, marchés et clients', color: '#B45309' },
+  { icon: <Support />, title: 'Service Client', description: 'SAV et support client 24/7', color: '#8B3A2F' },
+  { icon: <Handshake />, title: 'Partenariats', description: 'Recherche de partenariats stratégiques', color: '#B45309' },
+  { icon: <People />, title: 'Ressources Humaines', description: 'Recrutement et gestion RH complète', color: '#8B3A2F' },
+  { icon: <Assignment />, title: 'Gestion de Projets', description: 'Pilotage et respect des délais', color: '#B45309' },
+  { icon: <AccountBalance />, title: 'Contrôle Financier', description: 'Détection d\'anomalies économiques', color: '#8B3A2F' },
+  { icon: <Savings />, title: 'Épargne & Stocks', description: 'Mise en épargne et contrôle des stocks', color: '#B45309' },
+  { icon: <Computer />, title: 'Parc Informatique', description: 'Monitoring de votre infrastructure IT', color: '#6C7A86' },
+  { icon: <Folder />, title: 'Archivage', description: 'Archivage numérique de documents', color: '#8B3A2F' },
+  { icon: <Groups />, title: 'Pilotage d\'Équipes', description: 'Assistance au management', color: '#B45309' },
+  { icon: <Gavel />, title: 'Suivi Administratif', description: 'Conformité fiscale et administrative', color: '#8B3A2F' },
 ];
 
 const communicationChannels = [
-  { icon: <Email />, title: 'Emails Professionnels', description: 'Communication formelle et traçable', color: '#3385F0' },
-  { icon: <WhatsApp />, title: 'WhatsApp Business', description: 'Messagerie instantanée', color: '#25D366' },
-  { icon: <Tv />, title: 'Totem Géant', description: 'Affichage en temps réel pour les équipes', color: '#D02241' },
-  { icon: <Dashboard />, title: 'Dashboard Personnel', description: 'Tableau de bord personnalisé', color: '#099F69' },
+  { icon: <Email />, title: 'Emails Professionnels', description: 'Communication formelle et traçable', color: '#8B3A2F' },
+  { icon: <WhatsApp />, title: 'WhatsApp Business', description: 'Messagerie instantanée', color: '#10B981' },
+  { icon: <Tv />, title: 'Totem Géant', description: 'Affichage en temps réel pour les équipes', color: '#B45309' },
+  { icon: <Dashboard />, title: 'Dashboard Personnel', description: 'Tableau de bord personnalisé', color: '#8B3A2F' },
 ];
 
 const features = [
@@ -180,7 +180,7 @@ export default function LandingPage() {
               <Chip
                 label="Propulsé par l'Intelligence Artificielle"
                 icon={<AutoAwesome />}
-                sx={{ mb: 3, bgcolor: alpha('#3385F0', 0.1), color: '#3385F0' }}
+                sx={{ mb: 3, bgcolor: alpha('#8B3A2F', 0.1), color: '#8B3A2F' }}
               />
               <Typography variant="h2" fontWeight={900} sx={{ mb: 2, fontSize: { xs: '2rem', md: '3rem' } }}>
                 Gérez votre entreprise avec l'IA
@@ -211,7 +211,7 @@ export default function LandingPage() {
               <Box sx={{ display: 'flex', gap: 3, mt: 4 }}>
                 {features.map((feature) => (
                   <Box key={feature.title} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CheckCircle sx={{ color: '#099F69', fontSize: 20 }} />
+                    <CheckCircle sx={{ color: '#10B981', fontSize: 20 }} />
                     <Typography variant="body2" fontWeight={500}>
                       {feature.title}
                     </Typography>
@@ -310,7 +310,7 @@ export default function LandingPage() {
       </Box>
 
       {/* Canaux de communication */}
-      <Box sx={{ py: { xs: 8, md: 12 }, bgcolor: alpha('#3385F0', 0.02) }}>
+      <Box sx={{ py: { xs: 8, md: 12 }, bgcolor: alpha('#8B3A2F', 0.02) }}>
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 8 }}>
             <Typography variant="h3" fontWeight={800} sx={{ mb: 2 }}>

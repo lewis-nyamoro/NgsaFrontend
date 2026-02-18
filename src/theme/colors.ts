@@ -1,98 +1,113 @@
-// Aurora-inspired color palette
+// Palette professionnelle — 3 familles de couleurs
+// 1. Marron-rouge (primary) — chaleureux, autoritaire
+// 2. Gris ardoise (neutral) — professionnel, sobre
+// 3. Ambre foncé (accent) — complément chaud
+
 export const grey = {
-  50: '#F7FAFC',
-  100: '#EBF2F5',
-  200: '#DBE6EB',
-  300: '#C3D3DB',
-  400: '#9CAEB8',
-  500: '#77878F',
-  600: '#4D595E',
-  700: '#262D30',
-  800: '#1B2124',
-  900: '#111417',
-  950: '#06080A',
+  50: '#F8F9FA',
+  100: '#F1F3F5',
+  200: '#E2E6EA',
+  300: '#CED4DA',
+  400: '#A0ADB8',
+  500: '#6C7A86',
+  600: '#4A5568',
+  700: '#2D3748',
+  800: '#1A202C',
+  900: '#111827',
+  950: '#0B0F14',
 };
 
-export const blue = {
-  50: '#EAF3FD',
-  100: '#C6DDFB',
-  200: '#A1C7F8',
-  300: '#7DB1F5',
-  400: '#589BF3',
-  500: '#3385F0',
-  600: '#2B71CC',
-  700: '#245DA8',
-  800: '#1C4984',
-  900: '#143560',
-  950: '#0A1B30',
+// Primary — Marron-rouge
+export const primary = {
+  50: '#FBF0EE',
+  100: '#F5D6D1',
+  200: '#E8ADA3',
+  300: '#D48476',
+  400: '#BF5B48',
+  500: '#8B3A2F',
+  600: '#763127',
+  700: '#612820',
+  800: '#4C1F19',
+  900: '#371612',
+  950: '#220D0B',
 };
 
-export const purple = {
-  50: '#F2E4FE',
-  100: '#E6CAFE',
-  200: '#D6A8FD',
-  300: '#C686FC',
-  400: '#B663FB',
-  500: '#A641FA',
-  600: '#8D37D5',
-  700: '#742DAF',
-  800: '#5B2489',
-  900: '#421A64',
-  950: '#210D32',
+// Accent — Ambre foncé
+export const accent = {
+  50: '#FFF8EB',
+  100: '#FEECC8',
+  200: '#FDD889',
+  300: '#FCC44A',
+  400: '#FAAD14',
+  500: '#B45309',
+  600: '#9A4504',
+  700: '#7C3806',
+  800: '#5F2B0B',
+  900: '#42200D',
+  950: '#261207',
 };
 
-export const red = {
-  50: '#F9E2E6',
-  100: '#F2C1CA',
-  200: '#E99AA8',
-  300: '#E17286',
-  400: '#D84A63',
-  500: '#D02241',
-  600: '#B11D37',
-  700: '#91182D',
-  800: '#721324',
-  900: '#530E1A',
-  950: '#3A0A12',
-};
-
-export const orange = {
-  50: '#FEEFE1',
-  100: '#FCDFC4',
-  200: '#FBCB9D',
-  300: '#F9B677',
-  400: '#F8A250',
-  500: '#F68D2A',
-  600: '#D17824',
-  700: '#AC631D',
-  800: '#874E17',
-  900: '#623811',
-  950: '#372412',
-};
-
+// Sémantique — Succès (vert sobre)
 export const green = {
-  50: '#E6F5F0',
-  100: '#BBE4D5',
-  200: '#8ED3BA',
-  300: '#62C29F',
-  400: '#35B084',
-  500: '#099F69',
-  600: '#088759',
-  700: '#066F49',
-  800: '#05573A',
-  900: '#04402A',
-  950: '#022015',
+  50: '#ECFDF5',
+  100: '#D1FAE5',
+  200: '#A7F3D0',
+  300: '#6EE7B7',
+  400: '#34D399',
+  500: '#10B981',
+  600: '#059669',
+  700: '#047857',
+  800: '#065F46',
+  900: '#064E3B',
+  950: '#022C22',
 };
 
-export const lightBlue = {
-  50: '#E0F3FA',
-  100: '#BCE6F4',
-  200: '#90D6EC',
-  300: '#64C6E5',
-  400: '#39B6DD',
-  500: '#0DA6D6',
-  600: '#0B8DB6',
-  700: '#097496',
-  800: '#075B76',
-  900: '#054256',
-  950: '#03212B',
+// Sémantique — Erreur (rouge)
+export const red = {
+  50: '#FEF2F2',
+  100: '#FEE2E2',
+  200: '#FECACA',
+  300: '#FCA5A5',
+  400: '#F87171',
+  500: '#EF4444',
+  600: '#DC2626',
+  700: '#B91C1C',
+  800: '#991B1B',
+  900: '#7F1D1D',
+  950: '#450A0A',
 };
+
+// Sémantique — Avertissement (ambre)
+export const orange = {
+  50: '#FFFBEB',
+  100: '#FEF3C7',
+  200: '#FDE68A',
+  300: '#FCD34D',
+  400: '#FBBF24',
+  500: '#F59E0B',
+  600: '#D97706',
+  700: '#B45309',
+  800: '#92400E',
+  900: '#78350F',
+  950: '#451A03',
+};
+
+// Sémantique — Info (gris-bleu sobre)
+export const info = {
+  50: '#F0F4F8',
+  100: '#D9E2EC',
+  200: '#BCCCDC',
+  300: '#9FB3C8',
+  400: '#829AB1',
+  500: '#627D98',
+  600: '#486581',
+  700: '#334E68',
+  800: '#243B53',
+  900: '#102A43',
+  950: '#0A1929',
+};
+
+// Aliases rétrocompatibles
+export const blue = primary;
+export const purple = accent;
+export const lightBlue = info;

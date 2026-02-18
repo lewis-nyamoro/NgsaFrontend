@@ -80,21 +80,21 @@ export type CreateTransactionRequest = z.infer<typeof CreateTransactionSchema>;
 // ============================================
 
 export const caisseTypeConfig: Record<CaisseType, { label: string; color: string }> = {
-  principale: { label: 'Principale', color: '#3385F0' },
-  secondaire: { label: 'Secondaire', color: '#099F69' },
-  petite_caisse: { label: 'Petite caisse', color: '#F68D2A' },
+  principale: { label: 'Principale', color: '#8B3A2F' },
+  secondaire: { label: 'Secondaire', color: '#B45309' },
+  petite_caisse: { label: 'Petite caisse', color: '#6C7A86' },
 };
 
 export const transactionTypeConfig: Record<TransactionType, { label: string; color: string; sign: string }> = {
-  entree: { label: 'Entrée', color: '#099F69', sign: '+' },
-  sortie: { label: 'Sortie', color: '#D02241', sign: '-' },
-  transfert: { label: 'Transfert', color: '#3385F0', sign: '↔' },
+  entree: { label: 'Entrée', color: '#10B981', sign: '+' },
+  sortie: { label: 'Sortie', color: '#EF4444', sign: '-' },
+  transfert: { label: 'Transfert', color: '#8B3A2F', sign: '↔' },
 };
 
 export const transactionStatusConfig: Record<TransactionStatus, { label: string; color: string; bg: string }> = {
-  validee: { label: 'Validée', color: '#099F69', bg: '#E6F5F0' },
-  en_attente: { label: 'En attente', color: '#F68D2A', bg: '#FEEFE1' },
-  annulee: { label: 'Annulée', color: '#D02241', bg: '#F9E2E6' },
+  validee: { label: 'Validée', color: '#10B981', bg: '#ECFDF5' },
+  en_attente: { label: 'En attente', color: '#B45309', bg: '#FFF8EB' },
+  annulee: { label: 'Annulée', color: '#EF4444', bg: '#FEF2F2' },
 };
 
 export const formatCurrency = (amount: number, devise: string = 'XAF'): string => {

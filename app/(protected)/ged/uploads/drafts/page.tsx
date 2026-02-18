@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Box, Button, Paper, Stack, Typography, Alert, CircularProgress } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { BatchProgressCard } from '@/features/uploads/components';
@@ -14,9 +14,13 @@ export default function DraftsUploadsPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const historyBatches = useAppSelector((s) => s.uploadBatches.historyBatches);
+  const historyMeta = useAppSelector((s) => s.uploadBatches.historyMeta);
   const { getBatchHistory } = useBatchTracking('');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const batches = useMemo(() => historyBatches, [historyBatches]);
 
@@ -47,17 +51,52 @@ export default function DraftsUploadsPage() {
     });
   }, [batches, dispatch]);
 
+  // Initial load
   useEffect(() => {
     const loadBatches = async () => {
       setIsLoading(true);
       try {
-        await getBatchHistory();
+        await getBatchHistory(0, 20, false);
       } finally {
         setIsLoading(false);
       }
     };
     loadBatches();
   }, [getBatchHistory]);
+
+  // Load more function
+  const loadMore = useCallback(async () => {
+    if (isLoadingMore || !historyMeta.hasMore) return;
+    
+    setIsLoadingMore(true);
+    try {
+      await getBatchHistory(historyMeta.page + 1, 20, true);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [getBatchHistory, historyMeta.page, historyMeta.hasMore, isLoadingMore]);
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    if (isLoading || !loadMoreRef.current) return;
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && historyMeta.hasMore && !isLoadingMore) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    observerRef.current.observe(loadMoreRef.current);
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, [isLoading, historyMeta.hasMore, isLoadingMore, loadMore]);
 
   if (isLoading) {
     return <PageLoader message="Chargement des uploads..." />;
@@ -95,13 +134,33 @@ export default function DraftsUploadsPage() {
             <Alert severity="info">Aucun batch suivi pour le moment.</Alert>
           </Paper>
         ) : (
-          <Stack spacing={2}>
-            {batches.map((b) => (
-              <Box key={b.batchId} onClick={() => router.push(`/ged/uploads/batch/${b.batchId}`)} sx={{ cursor: 'pointer' }}>
-                <BatchProgressCard batch={b} />
+          <>
+            <Stack spacing={2}>
+              {batches.map((b) => (
+                <Box key={b.batchId} onClick={() => router.push(`/ged/uploads/batch/${b.batchId}`)} sx={{ cursor: 'pointer' }}>
+                  <BatchProgressCard batch={b} />
+                </Box>
+              ))}
+            </Stack>
+
+            {/* Infinite scroll trigger */}
+            {historyMeta.hasMore && (
+              <Box ref={loadMoreRef} sx={{ py: 2, textAlign: 'center' }}>
+                {isLoadingMore && (
+                  <CircularProgress size={32} />
+                )}
               </Box>
-            ))}
-          </Stack>
+            )}
+
+            {/* End of list indicator */}
+            {!historyMeta.hasMore && batches.length > 0 && (
+              <Paper sx={{ p: 2, textAlign: 'center' }}>
+                <Typography variant="body2" color="text.secondary">
+                  Tous les batches chargés ({historyMeta.total} au total)
+                </Typography>
+              </Paper>
+            )}
+          </>
         )}
       </Stack>
     </Box>

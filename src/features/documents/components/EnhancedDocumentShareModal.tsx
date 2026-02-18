@@ -379,13 +379,13 @@ export function EnhancedDocumentShareModal({
   const getAvatarColor = (type: string) => {
     switch (type) {
       case 'team':
-        return '#099F69';
+        return '#8B3A2F';
       case 'user':
-        return '#3385F0';
+        return '#8B3A2F';
       case 'department':
-        return '#F68D2A';
+        return '#B45309';
       default:
-        return '#77878F';
+        return '#6C7A86';
     }
   };
 
@@ -460,7 +460,7 @@ export function EnhancedDocumentShareModal({
                     key={`${option.id}-${index}`}
                     label={option.name}
                     size="small"
-                    avatar={<Avatar sx={{ bgcolor: '#099F69' }}><Groups sx={{ fontSize: 14 }} /></Avatar>}
+                    avatar={<Avatar sx={{ bgcolor: '#8B3A2F' }}><Groups sx={{ fontSize: 14 }} /></Avatar>}
                     disabled={sharing}
                   />
                 ))
@@ -470,7 +470,7 @@ export function EnhancedDocumentShareModal({
                 return (
                   <li key={key} {...otherProps}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <Avatar sx={{ bgcolor: alpha('#099F69', 0.1), color: '#099F69' }}>
+                      <Avatar sx={{ bgcolor: alpha('#8B3A2F', 0.1), color: '#8B3A2F' }}>
                         <Groups />
                       </Avatar>
                       <Box sx={{ flex: 1 }}>
@@ -594,7 +594,7 @@ export function EnhancedDocumentShareModal({
                     key={`${option.id}-${index}`}
                     label={option.nom}
                     size="small"
-                    avatar={<Avatar sx={{ bgcolor: '#3385F0' }}>{option.nom.charAt(0).toUpperCase()}</Avatar>}
+                    avatar={<Avatar sx={{ bgcolor: '#8B3A2F' }}>{option.nom.charAt(0).toUpperCase()}</Avatar>}
                     disabled={sharing}
                   />
                 ))
@@ -604,7 +604,7 @@ export function EnhancedDocumentShareModal({
                 return (
                   <li key={key} {...otherProps}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <Avatar sx={{ bgcolor: alpha('#3385F0', 0.1), color: '#3385F0' }}>
+                      <Avatar sx={{ bgcolor: alpha('#8B3A2F', 0.1), color: '#8B3A2F' }}>
                         {option.nom.charAt(0).toUpperCase()}
                       </Avatar>
                       <Box sx={{ flex: 1 }}>
@@ -796,13 +796,13 @@ export function EnhancedDocumentShareModal({
                 width: 48,
                 height: 48,
                 borderRadius: 1.5,
-                bgcolor: alpha('#1976d2', 0.08),
+                bgcolor: alpha('#8B3A2F', 0.08),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Share sx={{ color: '#1976d2', fontSize: 24 }} />
+              <Share sx={{ color: '#8B3A2F', fontSize: 24 }} />
             </Box>
             <Box>
               <Typography variant="h6" fontWeight={600} color="text.primary">
@@ -840,7 +840,7 @@ export function EnhancedDocumentShareModal({
       <DialogContent 
         dividers
         sx={{
-          bgcolor: '#fafafa',
+          bgcolor: '#F8F9FA',
           py: 3,
         }}
       >
@@ -862,14 +862,14 @@ export function EnhancedDocumentShareModal({
                   width: 40,
                   height: 40,
                   borderRadius: 1,
-                  bgcolor: alpha('#1976d2', 0.08),
+                  bgcolor: alpha('#8B3A2F', 0.08),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
                 }}
               >
-                <Info sx={{ color: '#1976d2', fontSize: 20 }} />
+                <Info sx={{ color: '#8B3A2F', fontSize: 20 }} />
               </Box>
               <Box sx={{ flex: 1 }}>
                 <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1.5 }}>

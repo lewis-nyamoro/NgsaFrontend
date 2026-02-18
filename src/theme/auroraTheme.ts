@@ -1,22 +1,22 @@
 'use client';
 
 import { createTheme, alpha } from '@mui/material/styles';
-import { grey, blue, green, orange, red, purple, lightBlue } from './colors';
+import { grey, primary, accent, green, orange, red, info } from './colors';
 
-// Aurora-inspired premium theme
+// Palette professionnelle — marron-rouge, gris ardoise, ambre foncé
 const auroraTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      light: blue[400],
-      main: blue[500],
-      dark: blue[600],
+      light: primary[300],
+      main: primary[500],
+      dark: primary[700],
       contrastText: '#ffffff',
     },
     secondary: {
-      light: purple[300],
-      main: purple[500],
-      dark: purple[700],
+      light: accent[300],
+      main: accent[500],
+      dark: accent[700],
       contrastText: '#ffffff',
     },
     success: {
@@ -34,19 +34,19 @@ const auroraTheme = createTheme({
     error: {
       light: red[300],
       main: red[500],
-      dark: red[600],
+      dark: red[700],
       contrastText: '#ffffff',
     },
     info: {
-      light: lightBlue[300],
-      main: lightBlue[500],
-      dark: lightBlue[700],
+      light: info[300],
+      main: info[500],
+      dark: info[700],
       contrastText: '#ffffff',
     },
     grey: grey as any,
     text: {
       primary: grey[800],
-      secondary: grey[600],
+      secondary: grey[500],
       disabled: grey[400],
     },
     background: {
@@ -274,9 +274,9 @@ const auroraTheme = createTheme({
         root: {
           borderRadius: 8,
           '&.Mui-selected': {
-            backgroundColor: alpha(blue[500], 0.08),
+            backgroundColor: alpha(primary[500], 0.08),
             '&:hover': {
-              backgroundColor: alpha(blue[500], 0.12),
+              backgroundColor: alpha(primary[500], 0.12),
             },
           },
         },
